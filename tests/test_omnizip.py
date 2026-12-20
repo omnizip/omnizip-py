@@ -80,5 +80,142 @@ class ExcavateTests(unittest.TestCase):
             excavate.extract(b"plainly not an archive", "plain.txt")
 
 
+class CodecTests(unittest.TestCase):
+    DATA = (b"hello omnizip " * 200) + bytes(range(256))
+
+    def test_list_codecs(self):
+        codecs = omnizip.list_codecs()
+        for name in ("zstd", "xz", "brotli", "bzip2", "gzip", "lz4", "snappy", "zpaq"):
+            self.assertIn(name, codecs)
+        self.assertIn("zip", omnizip.list_formats())
+
+    def test_roundtrip_common_codecs(self):
+        for codec in (
+            "zstd",
+            "xz",
+            "lzma",
+            "lzma-alone",
+            "lzip",
+            "brotli",
+            "bzip2",
+            "gzip",
+            "zlib",
+            "libdeflate",
+            "deflate",
+            "deflate64",
+            "lz4",
+            "lz4hc",
+            "snappy",
+            "ppmd7",
+            "ppmd8",
+            "zpaq",
+            "glza",
+            "fsst",
+            "blosc",
+        ):
+            with self.subTest(codec=codec):
+                compressed = omnizip.compress(self.DATA, codec)
+                self.assertNotEqual(compressed, self.DATA)
+                self.assertEqual(omnizip.decompress(compressed, codec), self.DATA)
+
+    def test_roundtrip_domain_codecs(self):
+        flac_input = self.DATA[: (len(self.DATA) // 4) * 4]
+        self.assertEqual(
+            omnizip.decompress(omnizip.compress(flac_input, "flac"), "flac"),
+            flac_input,
+        )
+        rice_input = self.DATA[: (len(self.DATA) // 2) * 2]
+        self.assertEqual(
+            omnizip.decompress(omnizip.compress(rice_input, "ricepp"), "ricepp"),
+            rice_input,
+        )
+
+    def test_expected_size_check(self):
+        blob = omnizip.compress(b"abc", "zstd")
+        self.assertEqual(omnizip.decompress(blob, "zstd", expected_size=3), b"abc")
+        with self.assertRaises(ValueError):
+            omnizip.decompress(blob, "zstd", expected_size=4)
+
+    def test_detect(self):
+        self.assertEqual(omnizip.detect(omnizip.compress(b"hello", "zstd")), "zstd")
+        self.assertEqual(omnizip.detect(omnizip.compress(b"hello", "gzip")), "gzip")
+        self.assertEqual(omnizip.detect(omnizip.create_bytes({"a.txt": b"a"})), "zip")
+        self.assertIsNone(omnizip.detect(b"plain text"))
+
+
+class ArchiveCoreTests(unittest.TestCase):
+    ENTRIES = {"hello.txt": b"hello\n", "dir/nested.bin": bytes(range(256))}
+
+    def test_zip_from_bytes(self):
+        blob = omnizip.create_bytes(self.ENTRIES, "zip")
+        archive = omnizip.Archive.from_bytes(blob)
+        self.assertEqual(sorted(archive.names()), ["dir/nested.bin", "hello.txt"])
+        self.assertEqual(archive.read("hello.txt"), b"hello\n")
+        self.assertEqual(archive.read(0), b"hello\n")
+        entries = {e["name"]: e for e in archive.entries()}
+        self.assertEqual(entries["hello.txt"]["size"], 6)
+        self.assertEqual(entries["hello.txt"]["kind"], "file")
+
+    def test_create_and_read_formats(self):
+        for fmt in ("zip", "tar", "7z", "cpio", "xar", "iso", "ole"):
+            with self.subTest(fmt=fmt):
+                blob = omnizip.create_bytes(self.ENTRIES, fmt)
+                archive = omnizip.Archive.from_bytes(blob)
+                self.assertIn("hello.txt", archive.names())
+                self.assertEqual(archive.read("hello.txt"), b"hello\n")
+
+    def test_compressed_tar_formats(self):
+        for fmt in ("tar.gz", "tar.bz2", "tar.xz"):
+            with self.subTest(fmt=fmt):
+                blob = omnizip.create_bytes(self.ENTRIES, fmt)
+                archive = omnizip.Archive.from_bytes(blob)
+                self.assertIn("hello.txt", archive.names())
+                self.assertEqual(archive.read("hello.txt"), b"hello\n")
+
+    def test_extract_archive_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = pathlib.Path(td) / "test.zip"
+            omnizip.create_archive(str(path), self.ENTRIES)
+            listed = omnizip.list_archive(str(path))
+            self.assertEqual(sorted(e["name"] for e in listed), ["dir/nested.bin", "hello.txt"])
+            self.assertEqual(omnizip.read_from_archive(str(path), "hello.txt"), b"hello\n")
+            out = pathlib.Path(td) / "out"
+            names = omnizip.extract_archive(str(path), str(out))
+            self.assertIn("hello.txt", names)
+            self.assertEqual((out / "hello.txt").read_bytes(), b"hello\n")
+            self.assertEqual((out / "dir" / "nested.bin").read_bytes(), bytes(range(256)))
+
+    def test_archive_from_sequence(self):
+        blob = omnizip.create_bytes([("a.txt", b"a"), ("b.txt", b"b")], "tar")
+        archive = omnizip.Archive.from_bytes(blob)
+        self.assertEqual(sorted(archive.names()), ["a.txt", "b.txt"])
+
+
+class FileHelperTests(unittest.TestCase):
+    def test_compress_and_decompress_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            src = pathlib.Path(td) / "input.txt"
+            src.write_bytes(b"file content " * 100)
+            comp = pathlib.Path(td) / "input.txt.zst"
+            omnizip.compress_file(str(src), str(comp))
+            out = pathlib.Path(td) / "restored.txt"
+            omnizip.decompress_file(str(comp), str(out))
+            self.assertEqual(out.read_bytes(), src.read_bytes())
+
+    def test_compress_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = pathlib.Path(td) / "tree"
+            (root / "sub").mkdir(parents=True)
+            (root / "a.txt").write_bytes(b"aaa")
+            (root / "sub" / "b.bin").write_bytes(b"bbb")
+            archive_path = pathlib.Path(td) / "tree.tar.gz"
+            omnizip.compress_directory(str(root), str(archive_path))
+            listed = sorted(e["name"] for e in omnizip.list_archive(str(archive_path)))
+            self.assertEqual(listed, ["a.txt", "sub/b.bin"])
+            out = pathlib.Path(td) / "out"
+            omnizip.extract_archive(str(archive_path), str(out))
+            self.assertEqual((out / "sub" / "b.bin").read_bytes(), b"bbb")
+
+
 if __name__ == "__main__":
     unittest.main()

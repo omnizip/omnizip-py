@@ -1,10 +1,21 @@
 # omnizip (Python)
 
-Python bindings for [omnizip](https://github.com/omnizip/omnizip-rs) — robust
-archive handling and compression backed by the pure-Rust engine:
+Python bindings for [omnizip](https://github.com/omnizip/omnizip-rs) — a
+comprehensive compression and archive library backed by the pure-Rust
+engine. One package, the whole library:
 
+- **Core codecs** — `compress(data, codec, level)` / `decompress(data, codec)`:
+  zstd, xz/lzma, lzma-alone, lzip, brotli, bzip2, gzip, zlib/deflate,
+  deflate64, lz4/lz4hc, snappy, ppmd7/ppmd8, zpaq, glza, fsst, ricepp,
+  blosc, flac.
+- **Archive containers** — `Archive`, `list_archive`, `extract_archive`,
+  `read_from_archive`, `create_archive`, `create_bytes`: zip, tar, 7z,
+  rar4/rar5 (read), cpio, xar, iso, rpm, ole, par2, and compressed tar
+  streams (`.tar.gz` / `.tar.bz2` / `.tar.xz`).
+- **File helpers** — `compress_file`, `decompress_file`,
+  `compress_directory`.
 - **`omnizip.cabriolet`** — Microsoft formats: CAB (none / MSZIP / LZX /
-  Quantum / LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB, and
+  Quantum / LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB,
   InstallShield cabinet sets.
 - **`omnizip.excavate`** — single-level and recursive nested-archive
   extraction over zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z.
@@ -22,32 +33,92 @@ pip install omnizip
 ## Quick start
 
 ```python
+import omnizip
+
+# Codecs
+blob = omnizip.compress(b"hello " * 1000, "zstd", level=3)
+assert omnizip.decompress(blob, "zstd") == b"hello " * 1000
+xz = omnizip.compress(b"hello " * 1000, "xz", level=6)
+
+# Archives (bytes)
+archive = omnizip.create_bytes(
+    {"hello.txt": b"hello\n", "dir/data.bin": bytes(range(256))},
+    format="zip",
+)
+arc = omnizip.Archive.from_bytes(archive)
+print(arc.names())                 # ['hello.txt', 'dir/data.bin']
+print(arc.read("hello.txt"))       # b'hello\n'
+arc.extract("/tmp/out")
+
+# Archives (files)
+omnizip.create_archive("out.tar.gz", {"hello.txt": b"hello\n"})
+print(omnizip.list_archive("out.tar.gz"))
+omnizip.extract_archive("out.tar.gz", "/tmp/out")
+
+# File helpers
+omnizip.compress_file("input.txt", "input.txt.zst")
+omnizip.decompress_file("input.txt.zst", "restored.txt")
+omnizip.compress_directory("mydir/", "mydir.tar.gz")
+
+# Detection / introspection
+assert omnizip.detect(archive) == "zip"
+print(omnizip.list_codecs())
+print(omnizip.list_formats())
+```
+
+Microsoft formats and nested extraction are available both at the
+top-level (`omnizip.cabriolet`, `omnizip.excavate`) and as submodules:
+
+```python
 from omnizip import cabriolet, excavate
 
 data = open("simple_none.cab", "rb").read()
 assert cabriolet.detect(data) == "cab"
-
 cab = cabriolet.Cabinet.parse(data)
 for name, size, folder in cab.files():
     print(name, size, folder)
-content = cab.extract_file(0)
 
-zip_data = open("hello.zip", "rb").read()
-assert excavate.detect(zip_data) == "zip"
-files = excavate.extract(zip_data, "hello.zip")        # [(path, bytes)]
-nested = excavate.extract_recursive(zip_data, "hello.zip")
+files = excavate.extract(open("hello.zip", "rb").read(), "hello.zip")
+nested = excavate.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
 ```
 
-`omnizip.cabriolet` mirrors the former `cabriolet` package; `omnizip.excavate`
-mirrors the former `excavate-rs` package. Both legacy distribution names are
-superseded by `omnizip`.
+## API overview
 
-## API
+### Codecs
+
+- `omnizip.compress(data: bytes, codec: str = "zstd", level: int | None = None) -> bytes`
+- `omnizip.decompress(data: bytes, codec: str = "zstd", expected_size: int | None = None) -> bytes`
+- `omnizip.list_codecs() -> list[str]`
+- `omnizip.detect(data: bytes) -> str | None`
+
+Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
+`gzip`, `zlib`, `libdeflate`, `deflate`, `deflate64`, `lz4`, `lz4hc`,
+`snappy`, `ppmd7`, `ppmd8`, `zpaq`, `glza`, `fsst`, `ricepp`, `blosc`,
+`flac`.
+
+### Archives
+
+- `omnizip.Archive.open(path, password=None)` / `Archive.from_bytes(data, password=None)`
+  - `.entries() -> list[dict]` (`name`, `size`, `compressed_size`, `crc32`,
+    `mtime`, `mode`, `method`, `kind`, `link_target`)
+  - `.names() -> list[str]`
+  - `.read(entry: int | str) -> bytes`
+  - `.extract(output_dir) -> list[str]`
+- `omnizip.extract_archive(path, output_dir, password=None) -> list[str]`
+- `omnizip.list_archive(path, password=None) -> list[dict]`
+- `omnizip.read_from_archive(path, entry, password=None) -> bytes`
+- `omnizip.create_bytes(entries, format="zip") -> bytes` — `entries` is a
+  `dict[str, bytes]` or a sequence of `(name, bytes)` pairs
+- `omnizip.create_archive(path, entries, format=None) -> str`
+- `omnizip.compress_file(input_path, output_path, codec=None, level=None) -> str`
+- `omnizip.decompress_file(input_path, output_path, codec=None) -> str`
+- `omnizip.compress_directory(input_dir, output_path, format=None) -> str`
+- `omnizip.list_formats() -> list[str]`
 
 ### `omnizip.cabriolet`
 
-- `detect(data: bytes) -> str | None` — `"cab"`, `"chm"`, `"hlp"`, `"lit"`,
-  `"kwaj"`, `"szdd"`, `"oab"`, `"install_shield"`.
+- `detect(data)` — `"cab"`, `"chm"`, `"hlp"`, `"lit"`, `"kwaj"`, `"szdd"`,
+  `"oab"`, `"install_shield"`.
 - `Cabinet.parse(data)`, `Cabinet.search(data)`, `folders()`, `files()`,
   `extract_file(index)`, `extract_by_name(name)`, `append(other)`,
   `prepend(other)`.
@@ -57,23 +128,19 @@ superseded by `omnizip`.
   `extract(name)`, `section_data(section_id)`.
 - `Hlp.parse(data)`, `format_name()`, `files()`, `extract(name)`,
   `extract_all()`, `topic_count()`, `topic_text(index)`.
-- `InstallShield.open(path)` (a `data1.hdr`; volumes are read from the same
-  directory), `directories()`, `components()`, `file_groups()`, `files()`,
-  `volume_count()`, `extract_file(index, output_path, compression=None)`,
+- `InstallShield.open(path)` (a `data1.hdr`), `directories()`,
+  `components()`, `file_groups()`, `files()`, `volume_count()`,
+  `extract_file(index, output_path, compression=None)`,
   `extract_all(output_dir, compression=None)`,
   `test_file(index, compression=None)`, `test_all()`.
-- `kwaj_parse(data)`, `kwaj_extract(data)`, `szdd_parse(data)`,
-  `szdd_extract(data)`, `oab_decompress_full(data)`,
-  `oab_decompress_incremental(patch, base)`.
+- `kwaj_parse`, `kwaj_extract`, `szdd_parse`, `szdd_extract`,
+  `oab_decompress_full`, `oab_decompress_incremental`.
 
 ### `omnizip.excavate`
 
-- `detect(data: bytes) -> str | None` — archive format of `data`
-  (e.g. `"zip"`).
-- `extract(data: bytes, source_name: str) -> list[tuple[str, bytes]]` —
-  extract one level; nested archive entries stay raw leaf files.
-- `extract_recursive(data: bytes, source_name: str) -> list[tuple[str, bytes]]` —
-  expand nested archives in place, under a path named after the archive.
+- `detect(data: bytes) -> str | None`
+- `extract(data: bytes, source_name: str) -> list[tuple[str, bytes]]`
+- `extract_recursive(data: bytes, source_name: str) -> list[tuple[str, bytes]]`
 
 ## License
 

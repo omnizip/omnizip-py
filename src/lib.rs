@@ -20,6 +20,9 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 use std::path::Path;
 
+mod archive_api;
+mod core_api;
+
 /// A parsed cabinet wrapped for Python.
 #[pyclass(name = "Cabinet")]
 struct PyCabinet {
@@ -610,5 +613,7 @@ fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(excavate_detect, m)?)?;
     m.add_function(wrap_pyfunction!(excavate_extract, m)?)?;
     m.add_function(wrap_pyfunction!(excavate_extract_recursive, m)?)?;
+    core_api::register(m)?;
+    archive_api::register(m)?;
     Ok(())
 }

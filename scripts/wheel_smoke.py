@@ -141,12 +141,41 @@ def check_excavate() -> None:
         pass
 
 
+def check_core() -> None:
+    payload = (b"omnizip core smoke\n" * 100) + bytes(range(256))
+    for codec in ("zstd", "xz", "bzip2", "gzip", "brotli", "lz4", "snappy", "deflate"):
+        blob = omnizip.compress(payload, codec)
+        assert omnizip.decompress(blob, codec) == payload, f"{codec} round-trip"
+        if codec in ("zstd", "xz", "bzip2", "gzip"):
+            assert omnizip.detect(blob) == codec, f"{codec} detect: {omnizip.detect(blob)}"
+
+    entries = {"hello.txt": b"hello\n", "dir/data.bin": bytes(range(256))}
+    for fmt in ("zip", "tar", "7z", "tar.gz"):
+        archive_blob = omnizip.create_bytes(entries, fmt)
+        archive = omnizip.Archive.from_bytes(archive_blob)
+        assert sorted(archive.names()) == ["dir/data.bin", "hello.txt"], fmt
+        assert archive.read("hello.txt") == b"hello\n", fmt
+        assert archive.read("dir/data.bin") == bytes(range(256)), fmt
+
+    with tempfile.TemporaryDirectory() as td:
+        path = pathlib.Path(td) / "smoke.tar.gz"
+        omnizip.create_archive(str(path), entries)
+        assert len(omnizip.list_archive(str(path))) == 2
+        out = pathlib.Path(td) / "out"
+        omnizip.extract_archive(str(path), str(out))
+        assert (out / "hello.txt").read_bytes() == b"hello\n"
+
+
 def main() -> None:
     assert hasattr(omnizip, "cabriolet") and hasattr(omnizip, "excavate")
+    check_core()
     check_cabriolet()
     check_excavate()
     version = importlib.metadata.version("omnizip")
-    print(f"wheel smoke ok: omnizip {version} — cabriolet formats + excavate extraction")
+    print(
+        f"wheel smoke ok: omnizip {version} — codecs, archives, "
+        "cabriolet formats + excavate extraction"
+    )
 
 
 if __name__ == "__main__":
