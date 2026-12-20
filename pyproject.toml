@@ -1,0 +1,24 @@
+[build-system]
+requires = ["maturin>=1.5,<2"]
+build-backend = "maturin"
+
+[project]
+name = "omnizip"
+version = "0.21.136"
+description = "Omnizip — Microsoft container formats (CAB/CHM/HLP/LIT/InstallShield) and nested-archive extraction backed by the Rust engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT OR Apache-2.0" }
+classifiers = [
+  "Programming Language :: Rust",
+  "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[project.urls]
+Homepage = "https://github.com/omnizip/omnizip-py"
+Repository = "https://github.com/omnizip/omnizip-py"
+
+[tool.maturin]
+module-name = "omnizip._native"
+python-source = "python"
+features = ["pyo3/extension-module", "pyo3/abi3-py310"]
