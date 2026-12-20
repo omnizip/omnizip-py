@@ -1,0 +1,96 @@
+name: PyPI
+
+# Publishes the wheels built by wheels.yml to PyPI from a single Linux
+# job. Trusted publishing (OIDC): requires the owner-side pending-publisher
+# registration on pypi.org — project name `omnizip`, owner `omnizip`,
+# repository `omnizip-py`, workflow `pypi.yml`, environment `pypi`.
+# No API token.
+#
+# Owner-gated via workflow_dispatch.
+#
+# The audit job is the honesty leg: it installs the PUBLISHED release
+# from PyPI (never the local tree) on every platform with
+# --only-binary so an sdist build can never satisfy it, checks the
+# version against pyproject.toml, and smokes the installed package.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    uses: ./.github/workflows/wheels.yml
+
+  publish:
+    needs: wheels
+    # The best-effort cross legs (continue-on-error) can mark the
+    # wheels call failed at the workflow_call boundary; publish still
+    # proceeds with the wheels that built and the audit stays the
+    # honesty leg.
+    if: ${{ !cancelled() && needs.wheels.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: List the wheels to publish
+        run: ls -l dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          skip-existing: true
+
+  audit:
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the PUBLISHED release from PyPI
+        shell: bash
+        # The CDN can lag the upload by a few seconds; retry, do not fail
+        # on the first 404. --only-binary proves a precompiled wheel is
+        # what got installed (an sdist would be refused).
+        run: |
+          version=$(python -c "import pathlib, tomllib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          for attempt in $(seq 1 12); do
+            python -m pip install --upgrade --no-cache-dir --only-binary=omnizip "omnizip==$version" && break
+            echo "attempt $attempt: not visible yet; retrying"
+            sleep 15
+          done
+          python -m pip install --upgrade --no-cache-dir --only-binary=omnizip "omnizip==$version"
+      - name: The installed version is this commit's version
+        shell: bash
+        run: |
+          python - <<'PY'
+          import importlib.metadata as m
+          import pathlib
+          import tomllib
+
+          want = tomllib.loads(pathlib.Path("pyproject.toml").read_text())[
+              "project"
+          ]["version"]
+          got = m.version("omnizip")
+          assert got == want, f"PyPI served {got}, this commit is {want}"
+          dist = m.distribution("omnizip")
+          wheel_meta = dist.read_text("WHEEL")
+          assert wheel_meta is not None, "installed omnizip has no WHEEL metadata"
+          print("audited omnizip", got)
+          print(wheel_meta)
+          PY
+      - name: Smoke the published wheel
+        shell: bash
+        run: python scripts/wheel_smoke.py
