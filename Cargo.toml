@@ -1,6 +1,6 @@
 [package]
 name = "omnizip-py"
-version = "0.21.136"
+version = "0.21.135"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT OR Apache-2.0"
@@ -21,8 +21,8 @@ extension-module = ["pyo3/extension-module", "pyo3/abi3-py310"]
 
 [dependencies]
 pyo3 = "0.30"
-cabriolet = { git = "https://github.com/omnizip/omnizip-rs", rev = "3692c5ec6d8c4ab9e50d156e1f5705cc2d5aa938" }
-excavate-rs = { git = "https://github.com/omnizip/omnizip-rs", rev = "3692c5ec6d8c4ab9e50d156e1f5705cc2d5aa938" }
+cabriolet = "0.21.135"
+excavate-rs = "0.21.135"
 
 [lints.rust]
 unsafe_code = "forbid"
