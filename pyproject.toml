@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "omnizip"
-version = "0.21.136"
+version = "0.21.135"
 description = "Omnizip — Microsoft container formats (CAB/CHM/HLP/LIT/InstallShield) and nested-archive extraction backed by the Rust engine"
 readme = "README.md"
 requires-python = ">=3.10"
