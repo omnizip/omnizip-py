@@ -1,7 +1,7 @@
 //! Core omnizip codec API for Python: `compress`, `decompress`, codec
 //! detection, and listing. Wraps the omnizip-rs codec crates.
 
-use omnizip_codecs::{Codec, CompressionLevel};
+use omnizip::codecs::{Codec, CompressionLevel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -58,11 +58,11 @@ pub(crate) fn compress_inner(
     let name = normalize(codec);
     let lvl = level.unwrap_or_else(|| default_level(&name));
     let cl = CompressionLevel::new(lvl);
-    let map = |e: omnizip_codecs::OmnizipError| e.to_string();
+    let map = |e: omnizip::codecs::OmnizipError| e.to_string();
     match name.as_str() {
-        "zstd" => omnizip_zstd::ZstdCodec.compress(data, cl).map_err(map),
-        "bzip2" => omnizip_bzip2::Bzip2Codec.compress(data, cl).map_err(map),
-        "lzma" | "xz" => omnizip_lzma::LzmaCodec.compress(data, cl).map_err(map),
+        "zstd" => omnizip::zstd::ZstdCodec.compress(data, cl).map_err(map),
+        "bzip2" => omnizip::bzip2::Bzip2Codec.compress(data, cl).map_err(map),
+        "lzma" | "xz" => omnizip::lzma::LzmaCodec.compress(data, cl).map_err(map),
         "lzma-alone" => {
             let dict_size = [
                 1 << 16,
@@ -76,50 +76,50 @@ pub(crate) fn compress_inner(
                 1 << 25,
                 1 << 26,
             ][usize::from(lvl.min(9))];
-            let opts = omnizip_lzma::LzmaOptions {
+            let opts = omnizip::lzma::LzmaOptions {
                 dict_size,
                 use_optimal_parser: lvl >= 6,
                 ..Default::default()
             };
-            omnizip_lzma::lzma_alone_compress_with_options(data, &opts).map_err(|e| e.to_string())
+            omnizip::lzma::lzma_alone_compress_with_options(data, &opts).map_err(|e| e.to_string())
         }
-        "lzip" => omnizip_lzma::lzip_compress(data).map_err(|e| e.to_string()),
-        "deflate" => omnizip_libdeflate::compress_raw(data, lvl).map_err(map),
-        "zlib" | "libdeflate" => omnizip_libdeflate::LibdeflateCodec::new()
+        "lzip" => omnizip::lzma::lzip_compress(data).map_err(|e| e.to_string()),
+        "deflate" => omnizip::libdeflate::compress_raw(data, lvl).map_err(map),
+        "zlib" | "libdeflate" => omnizip::libdeflate::LibdeflateCodec::new()
             .compress(data, cl)
             .map_err(map),
-        "deflate64" => omnizip_deflate64::Deflate64Codec
+        "deflate64" => omnizip::deflate64::Deflate64Codec
             .compress(data, cl)
             .map_err(map),
         "gzip" => {
-            let opts = omnizip_archive_core::formats::gzip::GzipOptions {
+            let opts = omnizip::archive_core::formats::gzip::GzipOptions {
                 level: lvl.min(9),
                 ..Default::default()
             };
-            omnizip_archive_core::formats::gzip::compress(data, &opts).map_err(|e| e.to_string())
+            omnizip::archive_core::formats::gzip::compress(data, &opts).map_err(|e| e.to_string())
         }
-        "brotli" => omnizip_brotli::BrotliCodec::new()
+        "brotli" => omnizip::brotli::BrotliCodec::new()
             .compress(data, cl)
             .map_err(map),
-        "lz4" => omnizip_lz4::Lz4FastCodec.compress(data, cl).map_err(map),
-        "lz4hc" | "lz4-hc" => omnizip_lz4::Lz4HcCodec.compress(data, cl).map_err(map),
-        "snappy" => omnizip_snappy::SnappyCodec.compress(data, cl).map_err(map),
-        "ppmd7" => omnizip_ppmd::ppmd7::Ppmd7Codec::new()
+        "lz4" => omnizip::lz4::Lz4FastCodec.compress(data, cl).map_err(map),
+        "lz4hc" | "lz4-hc" => omnizip::lz4::Lz4HcCodec.compress(data, cl).map_err(map),
+        "snappy" => omnizip::snappy::SnappyCodec.compress(data, cl).map_err(map),
+        "ppmd7" => omnizip::ppmd::ppmd7::Ppmd7Codec::new()
             .compress(data, cl)
             .map_err(map),
-        "ppmd8" => omnizip_ppmd::ppmd8::Ppmd8Codec::new()
+        "ppmd8" => omnizip::ppmd::ppmd8::Ppmd8Codec::new()
             .compress(data, cl)
             .map_err(map),
-        "zpaq" => omnizip_zpaq::ZpaqCodec.compress(data, cl).map_err(map),
-        "glza" => omnizip_glza::GlzaCodec.compress(data, cl).map_err(map),
-        "fsst" => omnizip_fsst::FsstCodec.compress(data, cl).map_err(map),
-        "ricepp" => omnizip_ricepp::RiceppCodec::new()
+        "zpaq" => omnizip::zpaq::ZpaqCodec.compress(data, cl).map_err(map),
+        "glza" => omnizip::glza::GlzaCodec.compress(data, cl).map_err(map),
+        "fsst" => omnizip::fsst::FsstCodec.compress(data, cl).map_err(map),
+        "ricepp" => omnizip::ricepp::RiceppCodec::new()
             .compress(data, cl)
             .map_err(map),
-        "blosc" => omnizip_blosc::BloscCodec::new()
+        "blosc" => omnizip::blosc::BloscCodec::new()
             .compress(data, cl)
             .map_err(map),
-        "flac" => omnizip_flac::FlacCodec::new()
+        "flac" => omnizip::flac::FlacCodec::new()
             .compress(data, cl)
             .map_err(map),
         other => Err(format!(
@@ -136,29 +136,29 @@ pub(crate) fn decompress_inner(
 ) -> Result<Vec<u8>, String> {
     let name = normalize(codec);
     let out = match name.as_str() {
-        "zstd" => omnizip_zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
-        "bzip2" => omnizip_bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
-        "lzma" | "xz" => omnizip_lzma::xz_decompress(data).map_err(|e| e.to_string())?,
-        "lzma-alone" => omnizip_lzma::lzma_alone_decompress(data).map_err(|e| e.to_string())?,
-        "lzip" => omnizip_lzma::lzip_decompress(data).map_err(|e| e.to_string())?,
+        "zstd" => omnizip::zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
+        "bzip2" => omnizip::bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
+        "lzma" | "xz" => omnizip::lzma::xz_decompress(data).map_err(|e| e.to_string())?,
+        "lzma-alone" => omnizip::lzma::lzma_alone_decompress(data).map_err(|e| e.to_string())?,
+        "lzip" => omnizip::lzma::lzip_decompress(data).map_err(|e| e.to_string())?,
         "deflate" => {
-            omnizip_libdeflate::decompress_raw_unknown_len(data).map_err(|e| e.to_string())?
+            omnizip::libdeflate::decompress_raw_unknown_len(data).map_err(|e| e.to_string())?
         }
         "zlib" | "libdeflate" => {
-            omnizip_libdeflate::decompress_zlib_unknown_len(data).map_err(|e| e.to_string())?
+            omnizip::libdeflate::decompress_zlib_unknown_len(data).map_err(|e| e.to_string())?
         }
         "deflate64" => {
             let want = expected
                 .and_then(|n| u32::try_from(n).ok())
                 .unwrap_or(u32::MAX);
-            omnizip_deflate64::Deflate64Codec
+            omnizip::deflate64::Deflate64Codec
                 .decompress(data, want)
                 .map_err(|e| e.to_string())?
         }
         "gzip" => {
-            omnizip_archive_core::formats::gzip::decompress(data).map_err(|e| e.to_string())?
+            omnizip::archive_core::formats::gzip::decompress(data).map_err(|e| e.to_string())?
         }
-        "brotli" => omnizip_brotli::decoder::decode(data).map_err(|e| e.to_string())?,
+        "brotli" => omnizip::brotli::decoder::decode(data).map_err(|e| e.to_string())?,
         "lz4" | "lz4hc" | "lz4-hc" => {
             let want = match expected {
                 Some(n) => n,
@@ -169,16 +169,16 @@ pub(crate) fn decompress_inner(
             };
             let want_u32 = u32::try_from(want).map_err(|_| "lz4 expected size exceeds u32")?;
             if name == "lz4" {
-                omnizip_lz4::Lz4FastCodec
+                omnizip::lz4::Lz4FastCodec
                     .decompress(data, want_u32)
                     .map_err(|e| e.to_string())?
             } else {
-                omnizip_lz4::Lz4HcCodec
+                omnizip::lz4::Lz4HcCodec
                     .decompress(data, want_u32)
                     .map_err(|e| e.to_string())?
             }
         }
-        "snappy" => omnizip_snappy::codec::decode(data).map_err(|e| e.to_string())?,
+        "snappy" => omnizip::snappy::codec::decode(data).map_err(|e| e.to_string())?,
         "ppmd7" | "ppmd8" => {
             // The PPMd container stores the uncompressed size at bytes 6..10.
             if data.len() < 10 {
@@ -186,21 +186,21 @@ pub(crate) fn decompress_inner(
             }
             let want = u32::from_le_bytes([data[6], data[7], data[8], data[9]]);
             if name == "ppmd7" {
-                omnizip_ppmd::ppmd7::Ppmd7Codec::new()
+                omnizip::ppmd::ppmd7::Ppmd7Codec::new()
                     .decompress(data, want)
                     .map_err(|e| e.to_string())?
             } else {
-                omnizip_ppmd::ppmd8::Ppmd8Codec::new()
+                omnizip::ppmd::ppmd8::Ppmd8Codec::new()
                     .decompress(data, want)
                     .map_err(|e| e.to_string())?
             }
         }
-        "zpaq" => omnizip_zpaq::decompress(data).map_err(|e| e.to_string())?,
-        "glza" => omnizip_glza::decompress(data).map_err(|e| e.to_string())?,
-        "fsst" => omnizip_fsst::decompress(data).map_err(|e| e.to_string())?,
-        "ricepp" => omnizip_ricepp::decompress(data).map_err(|e| e.to_string())?,
-        "blosc" => omnizip_blosc::decompress(data).map_err(|e| e.to_string())?,
-        "flac" => omnizip_flac::decompress(data).map_err(|e| e.to_string())?,
+        "zpaq" => omnizip::zpaq::decompress(data).map_err(|e| e.to_string())?,
+        "glza" => omnizip::glza::decompress(data).map_err(|e| e.to_string())?,
+        "fsst" => omnizip::fsst::decompress(data).map_err(|e| e.to_string())?,
+        "ricepp" => omnizip::ricepp::decompress(data).map_err(|e| e.to_string())?,
+        "blosc" => omnizip::blosc::decompress(data).map_err(|e| e.to_string())?,
+        "flac" => omnizip::flac::decompress(data).map_err(|e| e.to_string())?,
         other => {
             return Err(format!(
                 "unknown codec '{other}' (available: {})",
@@ -249,7 +249,7 @@ pub fn decompress(
 /// Detect a codec/archive/format name from magic bytes, or `None`.
 #[pyfunction]
 pub fn detect_format(data: &[u8]) -> Option<&'static str> {
-    use omnizip_archive_core::detect::{detect_format as detect_core, FormatKind};
+    use omnizip::archive_core::detect::{detect_format as detect_core, FormatKind};
     let known = match detect_core(data) {
         FormatKind::Tar => Some("tar"),
         FormatKind::Zip => Some("zip"),
@@ -270,19 +270,19 @@ pub fn detect_format(data: &[u8]) -> Option<&'static str> {
     if known.is_some() {
         return known;
     }
-    if let Some(fmt) = cabriolet::detect_bytes(data) {
+    if let Some(fmt) = omnizip::microsoft::detect_bytes(data) {
         return Some(match fmt {
-            cabriolet::Format::Cab => "cab",
-            cabriolet::Format::Chm => "chm",
-            cabriolet::Format::Hlp => "hlp",
-            cabriolet::Format::Kwaj => "kwaj",
-            cabriolet::Format::Szdd => "szdd",
-            cabriolet::Format::Lit => "lit",
-            cabriolet::Format::Oab => "oab",
-            cabriolet::Format::InstallShield => "install_shield",
+            omnizip::microsoft::Format::Cab => "cab",
+            omnizip::microsoft::Format::Chm => "chm",
+            omnizip::microsoft::Format::Hlp => "hlp",
+            omnizip::microsoft::Format::Kwaj => "kwaj",
+            omnizip::microsoft::Format::Szdd => "szdd",
+            omnizip::microsoft::Format::Lit => "lit",
+            omnizip::microsoft::Format::Oab => "oab",
+            omnizip::microsoft::Format::InstallShield => "install_shield",
         });
     }
-    excavate::detect_bytes(data)
+    omnizip::nested::detect_bytes(data)
 }
 
 /// Names of codecs accepted by `compress` / `decompress`.

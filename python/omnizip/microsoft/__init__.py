@@ -6,7 +6,7 @@ from omnizip._native import (
     Hlp,
     InstallShield,
     Lit,
-    detect,
+    detect_microsoft as detect,
     kwaj_extract,
     kwaj_parse,
     oab_decompress_full,

@@ -14,10 +14,10 @@ engine. One package, the whole library:
   streams (`.tar.gz` / `.tar.bz2` / `.tar.xz`).
 - **File helpers** — `compress_file`, `decompress_file`,
   `compress_directory`.
-- **`omnizip.cabriolet`** — Microsoft formats: CAB (none / MSZIP / LZX /
+- **`omnizip.microsoft`** — Microsoft formats: CAB (none / MSZIP / LZX /
   Quantum / LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB,
   InstallShield cabinet sets.
-- **`omnizip.excavate`** — single-level and recursive nested-archive
+- **`omnizip.nested`** — single-level and recursive nested-archive
   extraction over zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z.
 
 Precompiled abi3 wheels (`cp310-abi3`) are published for Linux (glibc and
@@ -67,19 +67,19 @@ print(omnizip.list_formats())
 ```
 
 Microsoft formats and nested extraction are available both at the
-top-level (`omnizip.cabriolet`, `omnizip.excavate`) and as submodules:
+top-level (`omnizip.microsoft`, `omnizip.nested`) and as submodules:
 
 ```python
-from omnizip import cabriolet, excavate
+from omnizip import microsoft, nested
 
 data = open("simple_none.cab", "rb").read()
-assert cabriolet.detect(data) == "cab"
-cab = cabriolet.Cabinet.parse(data)
+assert microsoft.detect(data) == "cab"
+cab = microsoft.Cabinet.parse(data)
 for name, size, folder in cab.files():
     print(name, size, folder)
 
-files = excavate.extract(open("hello.zip", "rb").read(), "hello.zip")
-nested = excavate.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
+files = nested.extract(open("hello.zip", "rb").read(), "hello.zip")
+nested = nested.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
 ```
 
 ## API overview
@@ -115,7 +115,7 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
 - `omnizip.compress_directory(input_dir, output_path, format=None) -> str`
 - `omnizip.list_formats() -> list[str]`
 
-### `omnizip.cabriolet`
+### `omnizip.microsoft`
 
 - `detect(data)` — `"cab"`, `"chm"`, `"hlp"`, `"lit"`, `"kwaj"`, `"szdd"`,
   `"oab"`, `"install_shield"`.
@@ -136,7 +136,7 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
 - `kwaj_parse`, `kwaj_extract`, `szdd_parse`, `szdd_extract`,
   `oab_decompress_full`, `oab_decompress_incremental`.
 
-### `omnizip.excavate`
+### `omnizip.nested`
 
 - `detect(data: bytes) -> str | None`
 - `extract(data: bytes, source_name: str) -> list[tuple[str, bytes]]`

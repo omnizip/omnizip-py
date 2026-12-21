@@ -2,11 +2,11 @@
 //! creation, and file/directory convenience helpers over the
 //! omnizip-rs container crates.
 
-use omnizip_archive_core::security::SecurityPolicy;
-use omnizip_archive_core::{
+use omnizip::archive_core::security::SecurityPolicy;
+use omnizip::archive_core::{
     ArchiveEntry, ArchiveReader, ArchiveWriter, EntryKind, NewEntry, WriteOptions,
 };
-use omnizip_codecs::Codec;
+use omnizip::codecs::Codec;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList, PyTuple};
@@ -20,34 +20,34 @@ fn open_archive_reader(
     data: &[u8],
     password: Option<&str>,
 ) -> Result<Box<dyn ArchiveReader>, String> {
-    use omnizip_archive_core::detect::{detect_format, FormatKind};
+    use omnizip::archive_core::detect::{detect_format, FormatKind};
     match detect_format(data) {
         FormatKind::Zip => Ok(Box::new(
-            omnizip_zip::ZipReader::from_bytes(data).map_err(|e| e.to_string())?,
+            omnizip::zip::ZipReader::from_bytes(data).map_err(|e| e.to_string())?,
         )),
         FormatKind::Tar => Ok(Box::new(
-            omnizip_tar::TarReader::from_bytes(data).map_err(|e| e.to_string())?,
+            omnizip::tar::TarReader::from_bytes(data).map_err(|e| e.to_string())?,
         )),
         FormatKind::Cpio => Ok(Box::new(
-            omnizip_cpio::CpioReader::from_bytes(data).map_err(|e| e.to_string())?,
+            omnizip::cpio::CpioReader::from_bytes(data).map_err(|e| e.to_string())?,
         )),
         FormatKind::SevenZip => Ok(Box::new(
-            omnizip_sevenzip::reader::SevenZipReader::from_bytes_with_password(data, password)
+            omnizip::sevenzip::reader::SevenZipReader::from_bytes_with_password(data, password)
                 .map_err(|e| e.to_string())?,
         )),
         FormatKind::Rar5 => match password {
-            Some(p) => omnizip_rar::rar5::Rar5Reader::from_bytes_with_password(data, p)
+            Some(p) => omnizip::rar::rar5::Rar5Reader::from_bytes_with_password(data, p)
                 .map(|r| Box::new(r) as Box<dyn ArchiveReader>)
                 .map_err(|e| e.to_string()),
-            None => omnizip_rar::rar5::Rar5Reader::from_bytes(data)
+            None => omnizip::rar::rar5::Rar5Reader::from_bytes(data)
                 .map(|r| Box::new(r) as Box<dyn ArchiveReader>)
                 .map_err(|e| e.to_string()),
         },
         FormatKind::Rar4 => match password {
-            Some(p) => omnizip_rar::rar3::Rar4Reader::from_bytes_with_password(data, p)
+            Some(p) => omnizip::rar::rar3::Rar4Reader::from_bytes_with_password(data, p)
                 .map(|r| Box::new(r) as Box<dyn ArchiveReader>)
                 .map_err(|e| e.to_string()),
-            None => omnizip_rar::rar3::Rar4Reader::from_bytes(data)
+            None => omnizip::rar::rar3::Rar4Reader::from_bytes(data)
                 .map(|r| Box::new(r) as Box<dyn ArchiveReader>)
                 .map_err(|e| e.to_string()),
         },
@@ -84,16 +84,16 @@ fn open_archive_reader(
         }
         _ => {
             if let Some(reader) = [
-                omnizip_iso::reader::IsoReader::from_bytes(data)
+                omnizip::iso::reader::IsoReader::from_bytes(data)
                     .ok()
                     .map(|r| Box::new(r) as Box<dyn ArchiveReader>),
-                omnizip_rpm::reader::RpmReader::from_bytes(data)
+                omnizip::rpm::reader::RpmReader::from_bytes(data)
                     .ok()
                     .map(|r| Box::new(r) as Box<dyn ArchiveReader>),
-                omnizip_xar::reader::XarReader::from_bytes(data)
+                omnizip::xar::reader::XarReader::from_bytes(data)
                     .ok()
                     .map(|r| Box::new(r) as Box<dyn ArchiveReader>),
-                omnizip_ole::reader::OleReader::from_bytes(data)
+                omnizip::ole::reader::OleReader::from_bytes(data)
                     .ok()
                     .map(|r| Box::new(r) as Box<dyn ArchiveReader>),
             ]
@@ -308,10 +308,10 @@ fn infer_archive_format(path: &str, explicit: Option<&str>) -> String {
 fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>, String> {
     let opts = WriteOptions::deterministic();
     let fmt = format.to_ascii_lowercase();
-    let map = |e: omnizip_archive_core::ArchiveError| e.to_string();
+    let map = |e: omnizip::archive_core::ArchiveError| e.to_string();
     match fmt.as_str() {
         "zip" => {
-            let mut w = omnizip_zip::ZipWriter::new();
+            let mut w = omnizip::zip::ZipWriter::new();
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -319,7 +319,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes().map_err(map)
         }
         "tar" => {
-            let mut w = omnizip_tar::TarWriter::new();
+            let mut w = omnizip::tar::TarWriter::new();
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -327,7 +327,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes().map_err(map)
         }
         "cpio" => {
-            let mut w = omnizip_cpio::CpioWriter::new();
+            let mut w = omnizip::cpio::CpioWriter::new();
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -335,7 +335,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes().map_err(map)
         }
         "xar" => {
-            let mut w = omnizip_xar::writer::XarWriter::new();
+            let mut w = omnizip::xar::writer::XarWriter::new();
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -343,8 +343,8 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes(&opts).map_err(map)
         }
         "7z" | "sevenzip" => {
-            let mut w = omnizip_sevenzip::writer::SevenZipWriter::new(
-                omnizip_sevenzip::writer::SevenZipMethod::Lzma2,
+            let mut w = omnizip::sevenzip::writer::SevenZipWriter::new(
+                omnizip::sevenzip::writer::SevenZipMethod::Lzma2,
             );
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
@@ -353,7 +353,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes(&opts).map_err(map)
         }
         "iso" => {
-            let mut w = omnizip_iso::writer::IsoWriter::new("OMNIZIP");
+            let mut w = omnizip::iso::writer::IsoWriter::new("OMNIZIP");
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -361,7 +361,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes(&opts).map_err(map)
         }
         "rpm" => {
-            let mut w = omnizip_rpm::writer::RpmWriter::new("omnizip", "1.0", "1");
+            let mut w = omnizip::rpm::writer::RpmWriter::new("omnizip", "1.0", "1");
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -369,7 +369,7 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
             w.finish_bytes(&opts).map_err(map)
         }
         "ole" => {
-            let mut w = omnizip_ole::writer::OleWriter::new();
+            let mut w = omnizip::ole::writer::OleWriter::new();
             for (name, data) in entries {
                 w.add_file(&NewEntry::file(name.as_str(), &opts), data, &opts)
                     .map_err(map)?;
@@ -378,22 +378,22 @@ fn build_archive(entries: &[(String, Vec<u8>)], format: &str) -> Result<Vec<u8>,
         }
         "tar.gz" => {
             let tar = build_archive(entries, "tar")?;
-            let gz = omnizip_archive_core::formats::gzip::compress(
+            let gz = omnizip::archive_core::formats::gzip::compress(
                 &tar,
-                &omnizip_archive_core::formats::gzip::GzipOptions::default(),
+                &omnizip::archive_core::formats::gzip::GzipOptions::default(),
             )
             .map_err(|e| e.to_string())?;
             Ok(gz)
         }
         "tar.bz2" => {
             let tar = build_archive(entries, "tar")?;
-            omnizip_bzip2::Bzip2Codec
-                .compress(&tar, omnizip_codecs::CompressionLevel::default())
+            omnizip::bzip2::Bzip2Codec
+                .compress(&tar, omnizip::codecs::CompressionLevel::default())
                 .map_err(|e| e.to_string())
         }
         "tar.xz" => {
             let tar = build_archive(entries, "tar")?;
-            omnizip_lzma::xz_compress(&tar).map_err(|e| e.to_string())
+            omnizip::lzma::xz_compress(&tar).map_err(|e| e.to_string())
         }
         other => Err(format!(
             "unsupported archive creation format '{other}' (supported: zip, tar, 7z, cpio, xar, iso, rpm, ole, tar.gz, tar.bz2, tar.xz)"

@@ -13,13 +13,13 @@ Submodules:
 
 - ``omnizip.codecs`` — codec helpers
 - ``omnizip.archive`` — archive helpers and ``Archive``
-- ``omnizip.cabriolet`` — Microsoft formats: CAB (none / MSZIP / LZX /
+- ``omnizip.microsoft`` — Microsoft formats: CAB (none / MSZIP / LZX /
   Quantum / LZSS), CHM, HLP, LIT, KWAJ, SZDD, OAB, InstallShield
-- ``omnizip.excavate`` — single-level and recursive nested-archive
+- ``omnizip.nested`` — single-level and recursive nested-archive
   extraction (zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z)
 """
 
-from omnizip import archive, cabriolet, codecs, excavate
+from omnizip import archive, codecs, microsoft, nested
 from omnizip._native import (
     Archive,
     compress,
@@ -42,7 +42,6 @@ detect = detect_format
 __all__ = [
     "Archive",
     "archive",
-    "cabriolet",
     "codecs",
     "compress",
     "compress_directory",
@@ -53,10 +52,11 @@ __all__ = [
     "decompress_file",
     "detect",
     "detect_format",
-    "excavate",
     "extract_archive",
     "list_archive",
     "list_codecs",
     "list_formats",
+    "microsoft",
+    "nested",
     "read_from_archive",
 ]
