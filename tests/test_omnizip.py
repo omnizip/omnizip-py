@@ -5,20 +5,20 @@ import tempfile
 import unittest
 
 import omnizip
-from omnizip import cabriolet, excavate
+from omnizip import microsoft, nested
 
 FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
 
 
-class CabrioletTests(unittest.TestCase):
+class MicrosoftTests(unittest.TestCase):
     def test_submodule_exports(self):
-        self.assertTrue(hasattr(omnizip, "cabriolet"))
-        self.assertEqual(cabriolet.detect((FIXTURES / "simple_none.cab").read_bytes()), "cab")
-        self.assertIsNone(cabriolet.detect(b"not an archive"))
+        self.assertTrue(hasattr(omnizip, "microsoft"))
+        self.assertEqual(microsoft.detect((FIXTURES / "simple_none.cab").read_bytes()), "cab")
+        self.assertIsNone(microsoft.detect(b"not an archive"))
 
     def test_cab_extract(self):
         data = (FIXTURES / "simple_none.cab").read_bytes()
-        cab = cabriolet.Cabinet.parse(data)
+        cab = microsoft.Cabinet.parse(data)
         files = cab.files()
         self.assertTrue(files)
         name, size, _ = files[0]
@@ -28,34 +28,34 @@ class CabrioletTests(unittest.TestCase):
         self.assertEqual(len(cab.append(cab).files()), len(files) * 2)
 
     def test_chm(self):
-        chm = cabriolet.Chm.parse((FIXTURES / "bindings" / "imlib2.chm").read_bytes())
+        chm = microsoft.Chm.parse((FIXTURES / "bindings" / "imlib2.chm").read_bytes())
         self.assertTrue(chm.files())
         self.assertIsNotNone(chm.extract("index.html"))
 
     def test_lit(self):
-        lit = cabriolet.Lit.parse((FIXTURES / "lit_lzx.lit").read_bytes())
+        lit = microsoft.Lit.parse((FIXTURES / "lit_lzx.lit").read_bytes())
         self.assertEqual(lit.extract("/data/readme.txt"), b"plain section-0 readme\n")
 
     def test_hlp(self):
-        hlp = cabriolet.Hlp.parse((FIXTURES / "bindings" / "se.hlp").read_bytes())
+        hlp = microsoft.Hlp.parse((FIXTURES / "bindings" / "se.hlp").read_bytes())
         self.assertEqual(hlp.format_name(), "winhelp4")
         self.assertTrue(hlp.extract("|SYSTEM"))
 
     def test_small_formats(self):
         bindings = FIXTURES / "bindings"
         kwaj = (bindings / "f00.kwj").read_bytes()
-        self.assertEqual(cabriolet.kwaj_extract(kwaj), (bindings / "f00.out").read_bytes())
+        self.assertEqual(microsoft.kwaj_extract(kwaj), (bindings / "f00.out").read_bytes())
         szdd = (bindings / "sample.szdd").read_bytes()
-        self.assertEqual(cabriolet.szdd_extract(szdd), (bindings / "sample.out").read_bytes())
+        self.assertEqual(microsoft.szdd_extract(szdd), (bindings / "sample.out").read_bytes())
         oab = (bindings / "test_simple.oab").read_bytes()
         self.assertEqual(
-            cabriolet.oab_decompress_full(oab),
+            microsoft.oab_decompress_full(oab),
             b"Hello, World! This is a test file.\n",
         )
 
     def test_installshield(self):
         is_dir = FIXTURES / "installshield" / "v5_basic"
-        isc = cabriolet.InstallShield.open(str(is_dir / "data1.hdr"))
+        isc = microsoft.InstallShield.open(str(is_dir / "data1.hdr"))
         self.assertEqual(isc.directories(), ["Program Files"])
         self.assertEqual(isc.test_all(), (3, 0, []))
         with tempfile.TemporaryDirectory() as out:
@@ -66,18 +66,18 @@ class CabrioletTests(unittest.TestCase):
             )
 
 
-class ExcavateTests(unittest.TestCase):
+class NestedTests(unittest.TestCase):
     def test_exports(self):
-        self.assertTrue(hasattr(omnizip, "excavate"))
+        self.assertTrue(hasattr(omnizip, "nested"))
         data = (FIXTURES / "hello.zip").read_bytes()
-        self.assertEqual(excavate.detect(data), "zip")
+        self.assertEqual(nested.detect(data), "zip")
         expected = [("hello.txt", b"hello\n"), ("dir/nested.txt", b"nested\n")]
-        self.assertEqual(excavate.extract(data, "hello.zip"), expected)
-        self.assertEqual(excavate.extract_recursive(data, "hello.zip"), expected)
+        self.assertEqual(nested.extract(data, "hello.zip"), expected)
+        self.assertEqual(nested.extract_recursive(data, "hello.zip"), expected)
 
     def test_non_archive_raises(self):
         with self.assertRaises(ValueError):
-            excavate.extract(b"plainly not an archive", "plain.txt")
+            nested.extract(b"plainly not an archive", "plain.txt")
 
 
 class CodecTests(unittest.TestCase):

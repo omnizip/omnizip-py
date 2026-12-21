@@ -38,15 +38,15 @@ assert len(merged.files()) == len(files) * 2, "append lost files"
 print(f"python smoke: cab {len(files)} files listed, extract ok")
 
 zip_data = (fixtures / "hello.zip").read_bytes()
-assert omnizip_py.excavate_detect(zip_data) == "zip", "excavate detect wrong"
-extracted = omnizip_py.excavate_extract(zip_data, "hello.zip")
+assert omnizip_py.nested_detect(zip_data) == "zip", "nested detect wrong"
+extracted = omnizip_py.nested_extract(zip_data, "hello.zip")
 expected = [("hello.txt", b"hello\n"), ("dir/nested.txt", b"nested\n")]
-assert extracted == expected, f"excavate extract mismatch: {extracted}"
-recursive = omnizip_py.excavate_extract_recursive(zip_data, "hello.zip")
-assert recursive == expected, f"excavate recursive mismatch: {recursive}"
+assert extracted == expected, f"nested extract mismatch: {extracted}"
+recursive = omnizip_py.nested_extract_recursive(zip_data, "hello.zip")
+assert recursive == expected, f"nested recursive mismatch: {recursive}"
 try:
-    omnizip_py.excavate_extract(b"plainly not an archive", "plain.txt")
+    omnizip_py.nested_extract(b"plainly not an archive", "plain.txt")
     raise AssertionError("non-archive extraction did not raise")
 except ValueError:
     pass
-print("python smoke: excavate detect/extract/recursive ok")
+print("python smoke: nested detect/extract/recursive ok")

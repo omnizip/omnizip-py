@@ -1,20 +1,20 @@
 //! PyO3 binding for omnizip: Microsoft container formats (CAB, CHM, HLP,
 //! LIT, KWAJ, SZDD, OAB, InstallShield) and nested-archive extraction.
 //! The maturin-packaged module is `omnizip._native`; the public package
-//! `omnizip` exposes `omnizip.cabriolet` and `omnizip.excavate` over it.
+//! `omnizip` exposes `omnizip.microsoft` and `omnizip.nested` over it.
 //! Every reader parses from bytes, lists entries, and extracts.
 
-use cabriolet::cab::structures::CompressionMethod;
-use cabriolet::chm::Chm;
-use cabriolet::hlp::{Hlp, WinHelpVersion};
-use cabriolet::installshield::{
+use omnizip::microsoft::cab::structures::CompressionMethod;
+use omnizip::microsoft::chm::Chm;
+use omnizip::microsoft::hlp::{Hlp, WinHelpVersion};
+use omnizip::microsoft::installshield::{
     self, Compression as InstallShieldCompression, InstallShieldCabinet,
 };
-use cabriolet::lit::Lit;
-use cabriolet::szdd::SzddFormat;
-use cabriolet::Cabinet;
-use cabriolet::{kwaj, oab, szdd};
-use excavate::walker::{extract_once, extract_recursive as extract_recursive_files};
+use omnizip::microsoft::lit::Lit;
+use omnizip::microsoft::szdd::SzddFormat;
+use omnizip::microsoft::Cabinet;
+use omnizip::microsoft::{kwaj, oab, szdd};
+use omnizip::nested::walker::{extract_once, extract_recursive as extract_recursive_files};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
@@ -30,16 +30,16 @@ struct PyCabinet {
 }
 
 #[pyfunction]
-fn detect(data: &[u8]) -> Option<&'static str> {
-    cabriolet::detect_bytes(data).map(|format| match format {
-        cabriolet::Format::Cab => "cab",
-        cabriolet::Format::Chm => "chm",
-        cabriolet::Format::Hlp => "hlp",
-        cabriolet::Format::Kwaj => "kwaj",
-        cabriolet::Format::Szdd => "szdd",
-        cabriolet::Format::Lit => "lit",
-        cabriolet::Format::Oab => "oab",
-        cabriolet::Format::InstallShield => "install_shield",
+fn detect_microsoft(data: &[u8]) -> Option<&'static str> {
+    omnizip::microsoft::detect_bytes(data).map(|format| match format {
+        omnizip::microsoft::Format::Cab => "cab",
+        omnizip::microsoft::Format::Chm => "chm",
+        omnizip::microsoft::Format::Hlp => "hlp",
+        omnizip::microsoft::Format::Kwaj => "kwaj",
+        omnizip::microsoft::Format::Szdd => "szdd",
+        omnizip::microsoft::Format::Lit => "lit",
+        omnizip::microsoft::Format::Oab => "oab",
+        omnizip::microsoft::Format::InstallShield => "install_shield",
     })
 }
 
@@ -136,7 +136,7 @@ impl PyCabinet {
     }
 }
 
-fn chunk_list(entries: &[cabriolet::chm::ChmFile]) -> Vec<(String, u64, u32, u64)> {
+fn chunk_list(entries: &[omnizip::microsoft::chm::ChmFile]) -> Vec<(String, u64, u32, u64)> {
     entries
         .iter()
         .map(|f| (f.filename.clone(), f.length, f.section, f.offset))
@@ -550,14 +550,14 @@ impl PyInstallShield {
 
 /// The archive format of `data` (e.g. `"zip"`), or `None`.
 #[pyfunction]
-fn excavate_detect(data: &[u8]) -> Option<&'static str> {
-    excavate::detect_bytes(data)
+fn nested_detect(data: &[u8]) -> Option<&'static str> {
+    omnizip::nested::detect_bytes(data)
 }
 
 /// Extract `data` (whose file name is `source_name`) once, returning
 /// `[(path, content)]` pairs.
 #[pyfunction]
-fn excavate_extract(
+fn nested_extract(
     py: Python<'_>,
     data: &[u8],
     source_name: &str,
@@ -573,7 +573,7 @@ fn excavate_extract(
 /// Extract `data` recursively: nested archives are expanded in place,
 /// with their contents placed under a path named after the archive.
 #[pyfunction]
-fn excavate_extract_recursive(
+fn nested_extract_recursive(
     py: Python<'_>,
     data: &[u8],
     source_name: &str,
@@ -598,7 +598,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(detect, m)?)?;
+    m.add_function(wrap_pyfunction!(detect_microsoft, m)?)?;
     m.add_function(wrap_pyfunction!(kwaj_parse, m)?)?;
     m.add_function(wrap_pyfunction!(kwaj_extract, m)?)?;
     m.add_function(wrap_pyfunction!(szdd_parse, m)?)?;
@@ -610,9 +610,9 @@ fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLit>()?;
     m.add_class::<PyHlp>()?;
     m.add_class::<PyInstallShield>()?;
-    m.add_function(wrap_pyfunction!(excavate_detect, m)?)?;
-    m.add_function(wrap_pyfunction!(excavate_extract, m)?)?;
-    m.add_function(wrap_pyfunction!(excavate_extract_recursive, m)?)?;
+    m.add_function(wrap_pyfunction!(nested_detect, m)?)?;
+    m.add_function(wrap_pyfunction!(nested_extract, m)?)?;
+    m.add_function(wrap_pyfunction!(nested_extract_recursive, m)?)?;
     core_api::register(m)?;
     archive_api::register(m)?;
     Ok(())
