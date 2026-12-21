@@ -2,7 +2,7 @@ name: Wheels
 
 # Builds precompiled abi3 wheels for every supported platform and uploads
 # them as workflow artifacts. PUBLISHING to PyPI is the separate,
-# owner-gated pypi.yml workflow, which calls this one and pushes the
+# owner-gated release.yml workflow, which calls this one and pushes the
 # merged artifacts in a single Linux job.
 #
 # Mirrors parsanol-python's wheels.yml layout, built with
