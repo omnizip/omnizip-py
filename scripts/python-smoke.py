@@ -32,7 +32,7 @@ content = cab.extract_file(0)
 assert content, "extract_file empty"
 assert cab.extract_by_name(files[0][0]) == content, "extract_by_name mismatch"
 assert not omnizip_py.Cabinet.search(b"MSCF" + bytes(32)), "false signature parsed"
-assert omnizip_py.detect(data) == "cab", "detect wrong"
+assert omnizip_py.detect_microsoft(data) == "cab", "detect wrong"
 merged = cab.append(cab)
 assert len(merged.files()) == len(files) * 2, "append lost files"
 print(f"python smoke: cab {len(files)} files listed, extract ok")
