@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "omnizip-py"
-version = "0.21.137"
+version = "0.21.138"
 dependencies = [
  "omnizip",
  "pyo3",
