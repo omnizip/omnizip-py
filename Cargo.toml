@@ -1,6 +1,6 @@
 [package]
 name = "omnizip-py"
-version = "0.21.140"
+version = "0.21.141"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT OR Apache-2.0"
@@ -21,7 +21,7 @@ extension-module = ["pyo3/extension-module", "pyo3/abi3-py310"]
 
 [dependencies]
 pyo3 = "0.30"
-omnizip = "0.21.140"
+omnizip = "0.21.141"
 
 [lints.rust]
 unsafe_code = "forbid"
