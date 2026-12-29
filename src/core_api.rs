@@ -180,16 +180,23 @@ pub(crate) fn decompress_inner(
         }
         "snappy" => omnizip::snappy::codec::decode(data).map_err(|e| e.to_string())?,
         "ppmd7" | "ppmd8" => {
-            // The PPMd container stores the uncompressed size at bytes 6..10.
-            if data.len() < 10 {
-                return Err("ppmd container too short (need at least 10 bytes)".to_string());
-            }
-            let want = u32::from_le_bytes([data[6], data[7], data[8], data[9]]);
+            // PPMd7's 14-byte container (7-Zip-compatible header) is
+            // magic + order + arena size (u32 LE) + uncompressed size
+            // (u32 LE): the size is at bytes 10..14. PPMd8's container
+            // keeps the uncompressed size at bytes 6..10.
             if name == "ppmd7" {
+                if data.len() < 14 {
+                    return Err("ppmd7 container too short (need at least 14 bytes)".to_string());
+                }
+                let want = u32::from_le_bytes([data[10], data[11], data[12], data[13]]);
                 omnizip::ppmd::ppmd7::Ppmd7Codec::new()
                     .decompress(data, want)
                     .map_err(|e| e.to_string())?
             } else {
+                if data.len() < 10 {
+                    return Err("ppmd8 container too short (need at least 10 bytes)".to_string());
+                }
+                let want = u32::from_le_bytes([data[6], data[7], data[8], data[9]]);
                 omnizip::ppmd::ppmd8::Ppmd8Codec::new()
                     .decompress(data, want)
                     .map_err(|e| e.to_string())?
