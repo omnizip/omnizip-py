@@ -6,7 +6,7 @@ Run with the wheel installed into the current interpreter:
     python scripts/wheel_smoke.py [fixtures-dir]
 
 Exercises the distribution's public package surface — `import omnizip`,
-top-level format classes and `omnizip.nested` — against the committed fixtures.
+top-level format classes and `omnizip.extraction` — against the committed fixtures.
 """
 
 import importlib.metadata
@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 import omnizip
-from omnizip import nested
+from omnizip import extraction
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIXTURES = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "fixtures"
@@ -120,22 +120,22 @@ def check_formats() -> None:
         shutil.rmtree(out)
 
 
-def check_nested() -> None:
+def check_extraction() -> None:
     data = (FIXTURES / "hello.zip").read_bytes()
 
-    assert nested.detect(data) == "zip", f"detect wrong: {nested.detect(data)!r}"
+    assert extraction.detect(data) == "zip", f"detect wrong: {extraction.detect(data)!r}"
 
-    files = nested.extract(data, "hello.zip")
+    files = extraction.extract(data, "hello.zip")
     expected = [("hello.txt", b"hello\n"), ("dir/nested.txt", b"nested\n")]
     got = [(path, bytes(content)) for path, content in files]
     assert got == expected, f"extract mismatch: {got!r}"
 
-    recursive = nested.extract_recursive(data, "hello.zip")
+    recursive = extraction.extract_recursive(data, "hello.zip")
     got = [(path, bytes(content)) for path, content in recursive]
     assert got == expected, f"extract_recursive mismatch: {got!r}"
 
     try:
-        nested.extract(b"plainly not an archive", "plain.txt")
+        extraction.extract(b"plainly not an archive", "plain.txt")
         raise AssertionError("non-archive extraction did not raise")
     except ValueError:
         pass
@@ -167,14 +167,14 @@ def check_core() -> None:
 
 
 def main() -> None:
-    assert hasattr(omnizip, "Cabinet") and hasattr(omnizip, "nested")
+    assert hasattr(omnizip, "Cabinet") and hasattr(omnizip, "extraction")
     check_core()
     check_formats()
-    check_nested()
+    check_extraction()
     version = importlib.metadata.version("omnizip")
     print(
         f"wheel smoke ok: omnizip {version} — codecs, archives, "
-        "archive formats + nested extraction"
+        "archive formats + extraction"
     )
 
 

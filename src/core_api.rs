@@ -285,7 +285,7 @@ pub fn detect_format(data: &[u8]) -> Option<&'static str> {
     if known.is_some() {
         return known;
     }
-    omnizip::nested::detect_bytes(data)
+    omnizip::extraction::detect_bytes(data)
 }
 
 /// Names of codecs accepted by `compress` / `decompress`.

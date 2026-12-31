@@ -15,11 +15,11 @@ Submodules:
 
 - ``omnizip.codecs`` — codec helpers
 - ``omnizip.archive`` — archive helpers and ``Archive``
-- ``omnizip.nested`` — the separate single-level and recursive nested-archive
+- ``omnizip.extraction`` — the separate single-level and recursive archive
   extraction feature (zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z)
 """
 
-from omnizip import archive, codecs, nested
+from omnizip import archive, codecs, extraction
 from omnizip._native import (
     Archive,
     Cabinet,
@@ -74,7 +74,7 @@ __all__ = [
     "kwaj_extract",
     "kwaj_parse",
     "list_formats",
-    "nested",
+    "extraction",
     "oab_decompress_full",
     "oab_decompress_incremental",
     "read_from_archive",
