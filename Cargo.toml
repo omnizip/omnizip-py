@@ -1,13 +1,13 @@
 [package]
 name = "omnizip-py"
-version = "0.21.158"
+version = "0.21.159"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/omnizip/omnizip-py"
 homepage = "https://github.com/omnizip/omnizip-py"
 authors = ["Ribose Inc."]
-description = "PyO3 binding: omnizip — codecs, archive containers, Microsoft formats, and nested-archive extraction"
+description = "PyO3 binding: omnizip — codecs, archive formats (including CAB, CHM, HLP, LIT, KWAJ, SZDD, OAB and InstallShield), and nested-archive extraction"
 
 [lib]
 name = "omnizip_py"
@@ -21,7 +21,7 @@ extension-module = ["pyo3/extension-module", "pyo3/abi3-py310"]
 
 [dependencies]
 pyo3 = "0.30"
-omnizip = "0.21.158"
+omnizip = "0.21.159"
 
 [lints.rust]
 unsafe_code = "forbid"

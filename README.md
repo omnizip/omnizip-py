@@ -14,11 +14,13 @@ engine. One package, the whole library:
   streams (`.tar.gz` / `.tar.bz2` / `.tar.xz`).
 - **File helpers** — `compress_file`, `decompress_file`,
   `compress_directory`.
-- **`omnizip.microsoft`** — Microsoft formats: CAB (none / MSZIP / LZX /
-  Quantum / LZSS), CHM, HLP (QuickHelp + WinHelp), LIT, KWAJ, SZDD, OAB,
-  InstallShield cabinet sets.
-- **`omnizip.nested`** — single-level and recursive nested-archive
-  extraction over zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z.
+- **Archive format classes and helpers** — top-level `Cabinet`, `Chm`, `Hlp`,
+  `Lit` and `InstallShield` classes, plus `kwaj_*`, `szdd_*` and `oab_*`
+  helpers for CAB (none / MSZIP / LZX / Quantum / LZSS), CHM, HLP (QuickHelp
+  + WinHelp), LIT, KWAJ, SZDD, OAB and InstallShield cabinet sets.
+- **`omnizip.nested`** — the separate single-level and recursive
+  nested-archive extraction feature over zip, tar, gzip, xz, cpio, rpm, xar,
+  OLE, CAB and 7z.
 
 Precompiled abi3 wheels (`cp310-abi3`) are published for Linux (glibc and
 musl, x86_64/aarch64 plus best-effort armv7/ppc64le/s390x/riscv64), macOS
@@ -66,20 +68,21 @@ print(omnizip.list_codecs())
 print(omnizip.list_formats())
 ```
 
-Microsoft formats and nested extraction are available both at the
-top-level (`omnizip.microsoft`, `omnizip.nested`) and as submodules:
+Archive format classes and helpers are exported at the top level. Nested
+archive extraction is a separate feature provided by `omnizip.nested`:
 
 ```python
-from omnizip import microsoft, nested
+import omnizip
+from omnizip import nested
 
 data = open("simple_none.cab", "rb").read()
-assert microsoft.detect(data) == "cab"
-cab = microsoft.Cabinet.parse(data)
+assert omnizip.detect(data) == "cab"
+cab = omnizip.Cabinet.parse(data)
 for name, size, folder in cab.files():
     print(name, size, folder)
 
 files = nested.extract(open("hello.zip", "rb").read(), "hello.zip")
-nested = nested.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
+nested_result = nested.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
 ```
 
 ## API overview
@@ -115,7 +118,7 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
 - `omnizip.compress_directory(input_dir, output_path, format=None) -> str`
 - `omnizip.list_formats() -> list[str]`
 
-### `omnizip.microsoft`
+### Archive format classes and helpers
 
 - `detect(data)` — `"cab"`, `"chm"`, `"hlp"`, `"lit"`, `"kwaj"`, `"szdd"`,
   `"oab"`, `"install_shield"`.
