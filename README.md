@@ -25,9 +25,20 @@ engine. One package, the whole library:
 Precompiled abi3 wheels (`cp310-abi3`) are published for Linux (glibc and
 musl, x86_64/aarch64 plus best-effort armv7/ppc64le/s390x/riscv64), macOS
 (arm64/x86_64), and Windows (amd64/arm64). No compiler needed at install.
-Supported Python versions are CPython 3.10 and later on standard
-GIL-enabled builds. Prebuilt wheels do not cover free-threaded Python builds
-(`cp313t`/`cp314t`); use a GIL-enabled interpreter for the wheel.
+
+### Supported Python builds
+
+| Python build | Wheel | Status |
+|---|---|---|
+| CPython 3.10+ GIL-enabled | `cp310-abi3` | Supported on every listed platform |
+| CPython 3.13t / 3.14t free-threaded | none published | Not supported yet; use a GIL-enabled interpreter |
+| CPython 3.15+ free-threaded (PEP 803 `abi3t`) | none published | Planned after `cp314-cp314t` wheels |
+
+The `cp310-abi3` wheel is not installable on free-threaded
+(`cp313t`/`cp314t`) builds. Free-threaded wheel builds, smoke checks and
+the `abi3t` migration plan are tracked in #30 and documented in
+[`docs/free-threaded-python.md`](docs/free-threaded-python.md); no
+free-threaded wheel is built or published by this repository yet.
 
 ## Install
 
