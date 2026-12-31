@@ -144,6 +144,9 @@ jobs:
       - name: Smoke the installed wheel
         shell: bash
         run: python scripts/wheel_smoke.py
+      - name: Verify installed wheel with unit tests
+        shell: bash
+        run: python -m unittest discover -s tests -v
 
   # -- smoke tests: musllinux wheels install on musl distros only ----------
   smoke-musl:

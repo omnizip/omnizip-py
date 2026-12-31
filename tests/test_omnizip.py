@@ -219,3 +219,31 @@ class FileHelperTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeterminismTests(unittest.TestCase):
+    """Same input and level must produce the same bytes every time."""
+
+    PAYLOAD = (b"omnizip deterministic payload " * 128) + bytes(range(256))
+
+    def test_codec_double_encode_is_byte_identical(self):
+        for codec in ("zstd", "xz", "gzip", "zlib", "bzip2", "lz4", "snappy", "deflate"):
+            first = omnizip.compress(self.PAYLOAD, codec, level=6)
+            second = omnizip.compress(self.PAYLOAD, codec, level=6)
+            self.assertEqual(first, second, f"{codec} output changed between encodes")
+            self.assertEqual(omnizip.decompress(first, codec), self.PAYLOAD, codec)
+
+    def test_archive_creation_is_byte_identical(self):
+        entries = {"a.txt": b"alpha", "dir/b.bin": bytes(range(256))}
+        for fmt in ("zip", "tar"):
+            first = omnizip.create_bytes(entries, fmt)
+            second = omnizip.create_bytes(entries, fmt)
+            self.assertEqual(first, second, f"{fmt} archive bytes changed between creates")
+            arc = omnizip.Archive.from_bytes(first)
+            self.assertEqual(arc.read("a.txt"), b"alpha")
+
+    def test_extraction_is_stable(self):
+        blob = omnizip.create_bytes({"a.txt": b"alpha"}, "zip")
+        first = extraction.extract_recursive(blob, "a.zip")
+        second = extraction.extract_recursive(blob, "a.zip")
+        self.assertEqual(first, second)

@@ -1,4 +1,4 @@
-"""Omnizip — compression codecs, archive formats, and nested-archive
+"""Omnizip — compression codecs, archive formats, and recursive archive
 extraction backed by the Rust engine.
 
 Top-level API:
