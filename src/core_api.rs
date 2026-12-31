@@ -271,23 +271,19 @@ pub fn detect_format(data: &[u8]) -> Option<&'static str> {
         FormatKind::Cpio => Some("cpio"),
         FormatKind::Lzip => Some("lzip"),
         FormatKind::LzmaAlone => Some("lzma-alone"),
+        FormatKind::Cab => Some("cab"),
+        FormatKind::Chm => Some("chm"),
+        FormatKind::Hlp => Some("hlp"),
+        FormatKind::Kwaj => Some("kwaj"),
+        FormatKind::Szdd => Some("szdd"),
+        FormatKind::Lit => Some("lit"),
+        FormatKind::Oab => Some("oab"),
+        FormatKind::InstallShield => Some("install_shield"),
         FormatKind::Unknown => None,
         _ => None,
     };
     if known.is_some() {
         return known;
-    }
-    if let Some(fmt) = omnizip::microsoft::detect_bytes(data) {
-        return Some(match fmt {
-            omnizip::microsoft::Format::Cab => "cab",
-            omnizip::microsoft::Format::Chm => "chm",
-            omnizip::microsoft::Format::Hlp => "hlp",
-            omnizip::microsoft::Format::Kwaj => "kwaj",
-            omnizip::microsoft::Format::Szdd => "szdd",
-            omnizip::microsoft::Format::Lit => "lit",
-            omnizip::microsoft::Format::Oab => "oab",
-            omnizip::microsoft::Format::InstallShield => "install_shield",
-        });
     }
     omnizip::nested::detect_bytes(data)
 }

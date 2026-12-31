@@ -5,20 +5,20 @@ import tempfile
 import unittest
 
 import omnizip
-from omnizip import microsoft, nested
+from omnizip import nested
 
 FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
 
 
-class MicrosoftTests(unittest.TestCase):
+class FormatTests(unittest.TestCase):
     def test_submodule_exports(self):
-        self.assertTrue(hasattr(omnizip, "microsoft"))
-        self.assertEqual(microsoft.detect((FIXTURES / "simple_none.cab").read_bytes()), "cab")
-        self.assertIsNone(microsoft.detect(b"not an archive"))
+        self.assertTrue(hasattr(omnizip, "Cabinet"))
+        self.assertEqual(omnizip.detect((FIXTURES / "simple_none.cab").read_bytes()), "cab")
+        self.assertIsNone(omnizip.detect(b"not an archive"))
 
     def test_cab_extract(self):
         data = (FIXTURES / "simple_none.cab").read_bytes()
-        cab = microsoft.Cabinet.parse(data)
+        cab = omnizip.Cabinet.parse(data)
         files = cab.files()
         self.assertTrue(files)
         name, size, _ = files[0]
@@ -28,34 +28,34 @@ class MicrosoftTests(unittest.TestCase):
         self.assertEqual(len(cab.append(cab).files()), len(files) * 2)
 
     def test_chm(self):
-        chm = microsoft.Chm.parse((FIXTURES / "bindings" / "imlib2.chm").read_bytes())
+        chm = omnizip.Chm.parse((FIXTURES / "bindings" / "imlib2.chm").read_bytes())
         self.assertTrue(chm.files())
         self.assertIsNotNone(chm.extract("index.html"))
 
     def test_lit(self):
-        lit = microsoft.Lit.parse((FIXTURES / "lit_lzx.lit").read_bytes())
+        lit = omnizip.Lit.parse((FIXTURES / "lit_lzx.lit").read_bytes())
         self.assertEqual(lit.extract("/data/readme.txt"), b"plain section-0 readme\n")
 
     def test_hlp(self):
-        hlp = microsoft.Hlp.parse((FIXTURES / "bindings" / "se.hlp").read_bytes())
+        hlp = omnizip.Hlp.parse((FIXTURES / "bindings" / "se.hlp").read_bytes())
         self.assertEqual(hlp.format_name(), "winhelp4")
         self.assertTrue(hlp.extract("|SYSTEM"))
 
     def test_small_formats(self):
         bindings = FIXTURES / "bindings"
         kwaj = (bindings / "f00.kwj").read_bytes()
-        self.assertEqual(microsoft.kwaj_extract(kwaj), (bindings / "f00.out").read_bytes())
+        self.assertEqual(omnizip.kwaj_extract(kwaj), (bindings / "f00.out").read_bytes())
         szdd = (bindings / "sample.szdd").read_bytes()
-        self.assertEqual(microsoft.szdd_extract(szdd), (bindings / "sample.out").read_bytes())
+        self.assertEqual(omnizip.szdd_extract(szdd), (bindings / "sample.out").read_bytes())
         oab = (bindings / "test_simple.oab").read_bytes()
         self.assertEqual(
-            microsoft.oab_decompress_full(oab),
+            omnizip.oab_decompress_full(oab),
             b"Hello, World! This is a test file.\n",
         )
 
     def test_installshield(self):
         is_dir = FIXTURES / "installshield" / "v5_basic"
-        isc = microsoft.InstallShield.open(str(is_dir / "data1.hdr"))
+        isc = omnizip.InstallShield.open(str(is_dir / "data1.hdr"))
         self.assertEqual(isc.directories(), ["Program Files"])
         self.assertEqual(isc.test_all(), (3, 0, []))
         with tempfile.TemporaryDirectory() as out:

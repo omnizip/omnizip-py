@@ -1,5 +1,5 @@
-"""Omnizip — compression codecs, archive containers, Microsoft formats, and
-nested-archive extraction backed by the Rust engine.
+"""Omnizip — compression codecs, archive formats, and nested-archive
+extraction backed by the Rust engine.
 
 Top-level API:
 
@@ -8,20 +8,25 @@ Top-level API:
   ``extract_archive``, ``read_from_archive``, ``create_archive``, ``create_bytes``
 - ``compress_file``, ``decompress_file``, ``compress_directory``
 - ``detect(data)``, ``list_codecs()``, ``list_formats()``
+- ``Cabinet``, ``Chm``, ``Hlp``, ``Lit`` and ``InstallShield`` classes, and
+  the ``kwaj_*``, ``szdd_*`` and ``oab_*`` format helpers
 
 Submodules:
 
 - ``omnizip.codecs`` — codec helpers
 - ``omnizip.archive`` — archive helpers and ``Archive``
-- ``omnizip.microsoft`` — Microsoft formats: CAB (none / MSZIP / LZX /
-  Quantum / LZSS), CHM, HLP, LIT, KWAJ, SZDD, OAB, InstallShield
-- ``omnizip.nested`` — single-level and recursive nested-archive
-  extraction (zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z)
+- ``omnizip.nested`` — the separate single-level and recursive nested-archive
+  extraction feature (zip, tar, gzip, xz, cpio, rpm, xar, OLE, CAB, 7z)
 """
 
-from omnizip import archive, codecs, microsoft, nested
+from omnizip import archive, codecs, nested
 from omnizip._native import (
     Archive,
+    Cabinet,
+    Chm,
+    Hlp,
+    InstallShield,
+    Lit,
     compress,
     compress_directory,
     compress_file,
@@ -35,12 +40,23 @@ from omnizip._native import (
     list_codecs,
     list_formats,
     read_from_archive,
+    kwaj_extract,
+    kwaj_parse,
+    oab_decompress_full,
+    oab_decompress_incremental,
+    szdd_extract,
+    szdd_parse,
 )
 
 detect = detect_format
 
 __all__ = [
     "Archive",
+    "Cabinet",
+    "Chm",
+    "Hlp",
+    "InstallShield",
+    "Lit",
     "archive",
     "codecs",
     "compress",
@@ -55,8 +71,13 @@ __all__ = [
     "extract_archive",
     "list_archive",
     "list_codecs",
+    "kwaj_extract",
+    "kwaj_parse",
     "list_formats",
-    "microsoft",
     "nested",
+    "oab_decompress_full",
+    "oab_decompress_incremental",
     "read_from_archive",
+    "szdd_extract",
+    "szdd_parse",
 ]

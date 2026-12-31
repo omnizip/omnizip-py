@@ -1,19 +1,20 @@
-//! PyO3 binding for omnizip: Microsoft container formats (CAB, CHM, HLP,
-//! LIT, KWAJ, SZDD, OAB, InstallShield) and nested-archive extraction.
+//! PyO3 binding for omnizip: archive format support for CAB, CHM, HLP, LIT,
+//! KWAJ, SZDD, OAB and InstallShield, plus nested-archive extraction and the
+//! core codec and archive APIs.
 //! The maturin-packaged module is `omnizip._native`; the public package
-//! `omnizip` exposes `omnizip.microsoft` and `omnizip.nested` over it.
-//! Every reader parses from bytes, lists entries, and extracts.
+//! `omnizip` exposes the format classes and helpers on its top-level API and
+//! `omnizip.nested` as a separate module.
 
-use omnizip::microsoft::cab::structures::CompressionMethod;
-use omnizip::microsoft::chm::Chm;
-use omnizip::microsoft::hlp::{Hlp, WinHelpVersion};
-use omnizip::microsoft::installshield::{
+use omnizip::cab::structures::CompressionMethod;
+use omnizip::chm::Chm;
+use omnizip::hlp::{Hlp, WinHelpVersion};
+use omnizip::installshield::{
     self, Compression as InstallShieldCompression, InstallShieldCabinet,
 };
-use omnizip::microsoft::lit::Lit;
-use omnizip::microsoft::szdd::SzddFormat;
-use omnizip::microsoft::Cabinet;
-use omnizip::microsoft::{kwaj, oab, szdd};
+use omnizip::lit::Lit;
+use omnizip::szdd::SzddFormat;
+use omnizip::cab::Cabinet;
+use omnizip::{kwaj, oab, szdd};
 use omnizip::nested::walker::{extract_once, extract_recursive as extract_recursive_files};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -27,20 +28,6 @@ mod core_api;
 #[pyclass(name = "Cabinet")]
 struct PyCabinet {
     inner: Cabinet,
-}
-
-#[pyfunction]
-fn detect_microsoft(data: &[u8]) -> Option<&'static str> {
-    omnizip::microsoft::detect_bytes(data).map(|format| match format {
-        omnizip::microsoft::Format::Cab => "cab",
-        omnizip::microsoft::Format::Chm => "chm",
-        omnizip::microsoft::Format::Hlp => "hlp",
-        omnizip::microsoft::Format::Kwaj => "kwaj",
-        omnizip::microsoft::Format::Szdd => "szdd",
-        omnizip::microsoft::Format::Lit => "lit",
-        omnizip::microsoft::Format::Oab => "oab",
-        omnizip::microsoft::Format::InstallShield => "install_shield",
-    })
 }
 
 fn method_name(method: CompressionMethod) -> &'static str {
@@ -136,7 +123,7 @@ impl PyCabinet {
     }
 }
 
-fn chunk_list(entries: &[omnizip::microsoft::chm::ChmFile]) -> Vec<(String, u64, u32, u64)> {
+fn chunk_list(entries: &[omnizip::chm::ChmFile]) -> Vec<(String, u64, u32, u64)> {
     entries
         .iter()
         .map(|f| (f.filename.clone(), f.length, f.section, f.offset))
@@ -190,7 +177,7 @@ impl PyChm {
     }
 }
 
-/// A parsed LIT (Microsoft Reader) archive.
+/// A parsed LIT eBook archive.
 #[pyclass(name = "Lit")]
 struct PyLit {
     inner: Lit,
@@ -598,7 +585,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    m.add_function(wrap_pyfunction!(detect_microsoft, m)?)?;
     m.add_function(wrap_pyfunction!(kwaj_parse, m)?)?;
     m.add_function(wrap_pyfunction!(kwaj_extract, m)?)?;
     m.add_function(wrap_pyfunction!(szdd_parse, m)?)?;
