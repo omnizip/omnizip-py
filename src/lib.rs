@@ -8,10 +8,10 @@
 use omnizip::cab::structures::CompressionMethod;
 use omnizip::cab::Cabinet;
 use omnizip::chm::Chm;
+use omnizip::extraction::walker::{extract_once, extract_recursive as extract_recursive_files};
 use omnizip::hlp::{Hlp, WinHelpVersion};
 use omnizip::installshield::{self, Compression as InstallShieldCompression, InstallShieldCabinet};
 use omnizip::lit::Lit;
-use omnizip::extraction::walker::{extract_once, extract_recursive as extract_recursive_files};
 use omnizip::szdd::SzddFormat;
 use omnizip::{kwaj, oab, szdd};
 use pyo3::exceptions::PyValueError;
