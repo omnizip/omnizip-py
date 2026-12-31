@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 import omnizip
-from omnizip import nested
+from omnizip import extraction
 
 FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
 
@@ -66,18 +66,18 @@ class FormatTests(unittest.TestCase):
             )
 
 
-class NestedTests(unittest.TestCase):
+class ExtractionTests(unittest.TestCase):
     def test_exports(self):
-        self.assertTrue(hasattr(omnizip, "nested"))
+        self.assertTrue(hasattr(omnizip, "extraction"))
         data = (FIXTURES / "hello.zip").read_bytes()
-        self.assertEqual(nested.detect(data), "zip")
+        self.assertEqual(extraction.detect(data), "zip")
         expected = [("hello.txt", b"hello\n"), ("dir/nested.txt", b"nested\n")]
-        self.assertEqual(nested.extract(data, "hello.zip"), expected)
-        self.assertEqual(nested.extract_recursive(data, "hello.zip"), expected)
+        self.assertEqual(extraction.extract(data, "hello.zip"), expected)
+        self.assertEqual(extraction.extract_recursive(data, "hello.zip"), expected)
 
     def test_non_archive_raises(self):
         with self.assertRaises(ValueError):
-            nested.extract(b"plainly not an archive", "plain.txt")
+            extraction.extract(b"plainly not an archive", "plain.txt")
 
 
 class CodecTests(unittest.TestCase):

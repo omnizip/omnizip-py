@@ -18,8 +18,8 @@ engine. One package, the whole library:
   `Lit` and `InstallShield` classes, plus `kwaj_*`, `szdd_*` and `oab_*`
   helpers for CAB (none / MSZIP / LZX / Quantum / LZSS), CHM, HLP (QuickHelp
   + WinHelp), LIT, KWAJ, SZDD, OAB and InstallShield cabinet sets.
-- **`omnizip.nested`** — the separate single-level and recursive
-  nested-archive extraction feature over zip, tar, gzip, xz, cpio, rpm, xar,
+- **`omnizip.extraction`** — the separate single-level and recursive
+  recursive archive extraction feature over zip, tar, gzip, xz, cpio, rpm, xar,
   OLE, CAB and 7z.
 
 Precompiled abi3 wheels (`cp310-abi3`) are published for Linux (glibc and
@@ -68,12 +68,12 @@ print(omnizip.list_codecs())
 print(omnizip.list_formats())
 ```
 
-Archive format classes and helpers are exported at the top level. Nested
-archive extraction is a separate feature provided by `omnizip.nested`:
+Archive format classes and helpers are exported at the top level. Recursive
+archive extraction is a separate feature provided by `omnizip.extraction`:
 
 ```python
 import omnizip
-from omnizip import nested
+from omnizip import extraction
 
 data = open("simple_none.cab", "rb").read()
 assert omnizip.detect(data) == "cab"
@@ -81,8 +81,8 @@ cab = omnizip.Cabinet.parse(data)
 for name, size, folder in cab.files():
     print(name, size, folder)
 
-files = nested.extract(open("hello.zip", "rb").read(), "hello.zip")
-nested_result = nested.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
+files = extraction.extract(open("hello.zip", "rb").read(), "hello.zip")
+nested_result = extraction.extract_recursive(open("nested.zip", "rb").read(), "nested.zip")
 ```
 
 ## API overview
@@ -139,7 +139,7 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
 - `kwaj_parse`, `kwaj_extract`, `szdd_parse`, `szdd_extract`,
   `oab_decompress_full`, `oab_decompress_incremental`.
 
-### `omnizip.nested`
+### `omnizip.extraction`
 
 - `detect(data: bytes) -> str | None`
 - `extract(data: bytes, source_name: str) -> list[tuple[str, bytes]]`

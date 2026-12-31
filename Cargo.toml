@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/omnizip/omnizip-py"
 homepage = "https://github.com/omnizip/omnizip-py"
 authors = ["Ribose Inc."]
-description = "PyO3 binding: omnizip — codecs, archive formats (including CAB, CHM, HLP, LIT, KWAJ, SZDD, OAB and InstallShield), and nested-archive extraction"
+description = "PyO3 binding: omnizip — codecs, archive formats (including CAB, CHM, HLP, LIT, KWAJ, SZDD, OAB and InstallShield), and recursive archive extraction"
 
 [lib]
 name = "omnizip_py"

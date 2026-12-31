@@ -1,9 +1,9 @@
 //! PyO3 binding for omnizip: archive format support for CAB, CHM, HLP, LIT,
-//! KWAJ, SZDD, OAB and InstallShield, plus nested-archive extraction and the
+//! KWAJ, SZDD, OAB and InstallShield, plus recursive archive extraction and the
 //! core codec and archive APIs.
 //! The maturin-packaged module is `omnizip._native`; the public package
 //! `omnizip` exposes the format classes and helpers on its top-level API and
-//! `omnizip.nested` as a separate module.
+//! `omnizip.extraction` as a separate module.
 
 use omnizip::cab::structures::CompressionMethod;
 use omnizip::cab::Cabinet;
@@ -11,7 +11,7 @@ use omnizip::chm::Chm;
 use omnizip::hlp::{Hlp, WinHelpVersion};
 use omnizip::installshield::{self, Compression as InstallShieldCompression, InstallShieldCabinet};
 use omnizip::lit::Lit;
-use omnizip::nested::walker::{extract_once, extract_recursive as extract_recursive_files};
+use omnizip::extraction::walker::{extract_once, extract_recursive as extract_recursive_files};
 use omnizip::szdd::SzddFormat;
 use omnizip::{kwaj, oab, szdd};
 use pyo3::exceptions::PyValueError;
@@ -535,14 +535,14 @@ impl PyInstallShield {
 
 /// The archive format of `data` (e.g. `"zip"`), or `None`.
 #[pyfunction]
-fn nested_detect(data: &[u8]) -> Option<&'static str> {
-    omnizip::nested::detect_bytes(data)
+fn extraction_detect(data: &[u8]) -> Option<&'static str> {
+    omnizip::extraction::detect_bytes(data)
 }
 
 /// Extract `data` (whose file name is `source_name`) once, returning
 /// `[(path, content)]` pairs.
 #[pyfunction]
-fn nested_extract(
+fn extraction_extract(
     py: Python<'_>,
     data: &[u8],
     source_name: &str,
@@ -558,7 +558,7 @@ fn nested_extract(
 /// Extract `data` recursively: nested archives are expanded in place,
 /// with their contents placed under a path named after the archive.
 #[pyfunction]
-fn nested_extract_recursive(
+fn extraction_extract_recursive(
     py: Python<'_>,
     data: &[u8],
     source_name: &str,
@@ -594,9 +594,9 @@ fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLit>()?;
     m.add_class::<PyHlp>()?;
     m.add_class::<PyInstallShield>()?;
-    m.add_function(wrap_pyfunction!(nested_detect, m)?)?;
-    m.add_function(wrap_pyfunction!(nested_extract, m)?)?;
-    m.add_function(wrap_pyfunction!(nested_extract_recursive, m)?)?;
+    m.add_function(wrap_pyfunction!(extraction_detect, m)?)?;
+    m.add_function(wrap_pyfunction!(extraction_extract, m)?)?;
+    m.add_function(wrap_pyfunction!(extraction_extract_recursive, m)?)?;
     core_api::register(m)?;
     archive_api::register(m)?;
     Ok(())
