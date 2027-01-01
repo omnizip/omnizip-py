@@ -447,7 +447,9 @@ with tempfile.TemporaryDirectory() as td:
         info = json.loads(result.stdout.strip().splitlines()[-1])
         # Streaming peak stays far below the multi-copy one-shot working set
         # (input + archive + decoded + output is roughly 4x the file size).
-        self.assertLess(info["peak_bytes"], info["size"] + 64 * 1024 * 1024)
+        # Headroom accounts for interpreter/allocator overhead, especially the
+        # higher baseline RSS of free-threaded CPython.
+        self.assertLess(info["peak_bytes"], info["size"] + 128 * 1024 * 1024)
 
 
 if __name__ == "__main__":
