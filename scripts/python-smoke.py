@@ -10,6 +10,7 @@ The workflow copies the cdylib next to this script as `omnizip_py.so`:
 import pathlib
 import shutil
 import sys
+import tempfile
 
 here = pathlib.Path(__file__).resolve().parent
 root = here.parent
@@ -50,3 +51,22 @@ try:
 except ValueError:
     pass
 print("python smoke: nested detect/extract/recursive ok")
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp_path = pathlib.Path(tmp)
+    src = tmp_path / "smoke.txt"
+    src.write_bytes(b"streaming smoke " * 64)
+    gz = tmp_path / "smoke.txt.gz"
+    omnizip_py.compress_file(str(src), str(gz))
+    restored = tmp_path / "restored.txt"
+    omnizip_py.decompress_file(str(gz), str(restored))
+    assert restored.read_bytes() == src.read_bytes(), "streaming file round-trip"
+    ozck = tmp_path / "smoke.ozck"
+    stats = omnizip_py.compress_file_chunked(
+        str(src), str(ozck), codec="zstd", chunk_size=1024, memory_budget=1024 * 1024
+    )
+    assert stats["peak_memory_bytes"] <= 1024 * 1024, "chunked peak over budget"
+    restored_chunked = tmp_path / "restored-chunked.txt"
+    omnizip_py.decompress_file_chunked(str(ozck), str(restored_chunked))
+    assert restored_chunked.read_bytes() == src.read_bytes(), "chunked round-trip"
+print("python smoke: streaming file and chunked helpers ok")

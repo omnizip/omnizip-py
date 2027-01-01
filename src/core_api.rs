@@ -41,7 +41,7 @@ fn normalize(name: &str) -> String {
 }
 
 /// Default balanced level for a codec.
-fn default_level(name: &str) -> u8 {
+pub(crate) fn default_level(name: &str) -> u8 {
     match name {
         "zstd" => 3,
         "brotli" => 6,
@@ -137,7 +137,16 @@ pub(crate) fn decompress_inner(
     let name = normalize(codec);
     let out = match name.as_str() {
         "zstd" => omnizip::zstd::decompress(data, u32::MAX).map_err(|e| e.to_string())?,
-        "bzip2" => omnizip::bzip2::decompress_framed(data).map_err(|e| e.to_string())?,
+        "bzip2" => {
+            // Stream-decode so concatenated multi-stream bzip2 output from
+            // the engine's bounded streaming encoder (and from `pbzip2`)
+            // decodes in the bytes API as well.
+            use std::io::Read;
+            let mut reader = omnizip::bzip2::Bz2Reader::new(std::io::Cursor::new(data));
+            let mut out = Vec::new();
+            reader.read_to_end(&mut out).map_err(|e| e.to_string())?;
+            out
+        }
         "lzma" | "xz" => omnizip::lzma::xz_decompress(data).map_err(|e| e.to_string())?,
         "lzma-alone" => omnizip::lzma::lzma_alone_decompress(data).map_err(|e| e.to_string())?,
         "lzip" => omnizip::lzma::lzip_decompress(data).map_err(|e| e.to_string())?,

@@ -7,6 +7,8 @@ Top-level API:
 - ``Archive.open(path)`` / ``Archive.from_bytes(data)``, ``list_archive``,
   ``extract_archive``, ``read_from_archive``, ``create_archive``, ``create_bytes``
 - ``compress_file``, ``decompress_file``, ``compress_directory``
+- ``compress_file_chunked``, ``decompress_file_chunked`` (OZCK chunked format
+  with an explicit memory budget)
 - ``detect(data)``, ``list_codecs()``, ``list_formats()``
 - ``Cabinet``, ``Chm``, ``Hlp``, ``Lit`` and ``InstallShield`` classes, and
   the ``kwaj_*``, ``szdd_*`` and ``oab_*`` format helpers
@@ -30,10 +32,12 @@ from omnizip._native import (
     compress,
     compress_directory,
     compress_file,
+    compress_file_chunked,
     create_archive,
     create_bytes,
     decompress,
     decompress_file,
+    decompress_file_chunked,
     detect_format,
     extract_archive,
     list_archive,
@@ -62,10 +66,12 @@ __all__ = [
     "compress",
     "compress_directory",
     "compress_file",
+    "compress_file_chunked",
     "create_archive",
     "create_bytes",
     "decompress",
     "decompress_file",
+    "decompress_file_chunked",
     "detect",
     "detect_format",
     "extract_archive",

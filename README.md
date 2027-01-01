@@ -13,7 +13,10 @@ engine. One package, the whole library:
   rar4/rar5 (read), cpio, xar, iso, rpm, ole, par2, and compressed tar
   streams (`.tar.gz` / `.tar.bz2` / `.tar.xz`).
 - **File helpers** — `compress_file`, `decompress_file`,
-  `compress_directory`.
+  `compress_directory` (bounded-memory streaming paths for gzip, deflate,
+  zstd, bzip2, zip, tar and compressed tar; see the memory contract below),
+  plus `compress_file_chunked` / `decompress_file_chunked` with an explicit
+  memory budget.
 - **Archive format classes and helpers** — top-level `Cabinet`, `Chm`, `Hlp`,
   `Lit` and `InstallShield` classes, plus `kwaj_*`, `szdd_*` and `oab_*`
   helpers for CAB (none / MSZIP / LZX / Quantum / LZSS), CHM, HLP (QuickHelp
@@ -76,6 +79,11 @@ omnizip.compress_file("input.txt", "input.txt.zst")
 omnizip.decompress_file("input.txt.zst", "restored.txt")
 omnizip.compress_directory("mydir/", "mydir.tar.gz")
 
+# Explicit-budget chunked file compression (OZCK frames)
+stats = omnizip.compress_file_chunked("input.txt", "input.ozck", codec="zstd",
+                                      memory_budget=8 * 1024 * 1024)
+omnizip.decompress_file_chunked("input.ozck", "restored.txt")
+
 # Detection / introspection
 assert omnizip.detect(archive) == "zip"
 print(omnizip.list_codecs())
@@ -120,8 +128,8 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
     `mtime`, `mode`, `method`, `kind`, `link_target`)
   - `.names() -> list[str]`
   - `.read(entry: int | str) -> bytes`
-  - `.extract(output_dir) -> list[str]`
-- `omnizip.extract_archive(path, output_dir, password=None) -> list[str]`
+  - `.extract(output_dir, max_entry_size=None, max_total_size=None, max_ratio=None, max_entry_count=None) -> list[str]`
+- `omnizip.extract_archive(path, output_dir, password=None, max_entry_size=None, max_total_size=None, max_ratio=None, max_entry_count=None, buffer_size=None) -> list[str]`
 - `omnizip.list_archive(path, password=None) -> list[dict]`
 - `omnizip.read_from_archive(path, entry, password=None) -> bytes`
 - `omnizip.create_bytes(entries, format="zip") -> bytes` — `entries` is a
@@ -130,7 +138,87 @@ Codec names: `zstd`, `xz`, `lzma`, `lzma-alone`, `lzip`, `brotli`, `bzip2`,
 - `omnizip.compress_file(input_path, output_path, codec=None, level=None) -> str`
 - `omnizip.decompress_file(input_path, output_path, codec=None) -> str`
 - `omnizip.compress_directory(input_dir, output_path, format=None) -> str`
+- `omnizip.compress_file_chunked(input_path, output_path, codec="zstd", level=None, chunk_size=None, memory_budget=None, spill_to_disk=True) -> dict[str, int]`
+- `omnizip.decompress_file_chunked(input_path, output_path, codec=None, chunk_size=None, memory_budget=None, spill_to_disk=True) -> dict[str, int]`
 - `omnizip.list_formats() -> list[str]`
+
+### Memory contract
+
+File and archive helpers use the engine's bounded-memory streaming APIs
+where the format supports them. Peak memory is a small constant
+(independent of file and archive size) for these streaming paths:
+
+| API | Streaming formats | Working set |
+|---|---|---|
+| `compress_file` | `gzip`, `deflate`, `zstd`, `bzip2`, `zip`, `tar` | 64 KiB copy buffer plus codec state; zstd/bzip2 emit 1 MiB frames, gzip one standard RFC 1952 member, deflate one streaming raw-DEFLATE block, zip/tar stream each entry through `ZipStreamWriter`/`TarStreamWriter` |
+| `decompress_file` | `gzip`, `bzip2`, `zstd`, `deflate` | gzip reads at most 1 KiB compressed per step (≤ ~1 MiB expansion), bzip2 one 900 KiB block, zstd 8 MiB back-reference window plus block, deflate 32 KiB window; 64 KiB copy buffer |
+| `compress_directory` | `zip`, `tar`, `tar.gz`, `tar.bz2` | `ZipStreamWriter` / `TarStreamWriter` stream each file with a 64 KiB copy buffer directly to the output file (zip retains only per-entry central-directory metadata); gzip / bzip2 use the streaming encoders with 1 MiB frames |
+| `extract_archive` | `zip`, `tar`, `tar.gz`/`tgz`, `tar.bz2`/`tbz2`/`tbz`, `tar.zst`/`tzst`, single-file `gz`/`bz2`/`zst`/`xz`, `tar.xz` (bounded buffered fallback) | engine `extract_to_dir_with_options`: 64 KiB entry copy buffer (`buffer_size` override), 8 KiB tar input buffer, gzip 1 KiB compressed-input cap, bzip2 one 900 KiB block, zstd 8 MiB window; zip central-directory metadata plus per-entry streaming codec state |
+| `compress_file_chunked` / `decompress_file_chunked` | any chunked-API codec (OZCK-framed) | explicit `chunk_size` (default 64 MiB) and `memory_budget` (default 256 MiB); frames that exceed the budget spill to tracked temp files, or fail with `spill_to_disk=False`; the returned `peak_memory_bytes` reports the accounted resident peak |
+
+`compress_file` with `zstd` emits standard multi-frame zstd and `bzip2`
+emits standard concatenated bzip2 streams; both are decoded by the
+corresponding CLI tools as well as by `decompress_file`,
+`omnizip.decompress` and `Archive`. gzip output is byte-identical to
+`omnizip.compress(data, "gzip")`. Raw DEFLATE has no magic bytes or
+filename convention, so pass `codec="deflate"` to `decompress_file` for
+it.
+
+Security bounds for `extract_archive` and `Archive.extract`: the engine's
+`SecurityPolicy` defaults apply (`max_entry_size` 2 GiB, `max_total_size`
+4 GiB, `max_ratio` 1000 with a 1 MiB grace floor, `max_entry_count`
+100000; path traversal, absolute paths, drive letters, UNC paths,
+symlink escapes, and duplicate / case-colliding entries are rejected).
+Override the numeric caps with the optional keyword arguments
+`max_entry_size`, `max_total_size`, `max_ratio`, `max_entry_count`;
+`extract_archive(..., buffer_size=...)` sets the streaming copy buffer.
+Streaming outputs are staged in a temporary sibling file and renamed over
+the destination on success, so an in-place call or a mid-stream error
+leaves the destination untouched.
+
+#### One-shot (whole-input) paths
+
+These APIs operate on in-memory `bytes` by design and hold the whole
+input/output (and decoded payloads) in memory: `compress`, `decompress`,
+`create_bytes`, `create_archive`, `list_archive`, `read_from_archive`,
+`Archive.open` / `Archive.from_bytes` / `Archive.read` (byte-backed
+reader), `extraction.extract`, `extraction.extract_recursive`, and the
+format classes (`Cabinet`, `Chm`, `Hlp`, `Lit`, `InstallShield`).
+
+`compress_file`, `decompress_file` and `compress_directory` fall back to
+the one-shot path for codecs and containers without an engine streaming
+wire path:
+
+- Codecs one-shot in `compress_file` / `decompress_file`: `xz`, `lzma`,
+  `lzma-alone`, `lzip`, `brotli`, `zlib`, `libdeflate`, `deflate64`,
+  `lz4`, `lz4hc`, `snappy`, `ppmd7`, `ppmd8`, `zpaq`, `glza`, `fsst`,
+  `ricepp`, `blosc`, `flac`. (The engine's LZ4 streaming framing differs
+  from the one-shot size-prepended LZ4 block wire format and the LZMA
+  streaming encoder/decoder buffers the whole stream, so those stay
+  one-shot. For an explicit memory budget with these codecs use
+  `compress_file_chunked` / `decompress_file_chunked`.)
+- Containers one-shot: `7z`, `cpio`, `xar`, `iso`, `rpm`, `ole` in
+  `compress_file` / `compress_directory`; `tar.xz` compression in
+  `compress_directory` (one-shot XZ encoder). `extract_archive` streams
+  `tar.xz` through the engine's bounded buffered fallback under the
+  security-policy budget because the engine has no incremental XZ decoder.
+- `extract_archive` falls back to the byte-backed archive reader when
+  `password` is given (streaming extraction does not decrypt) or for
+  formats outside the streaming extractor's set (e.g. 7z, rar4/rar5, cpio,
+  xar, iso, rpm, ole).
+
+`compress_file_chunked` / `decompress_file_chunked` use the engine's
+`OZCK` v1 chunked container (deterministic header plus independently
+compressed frames). It is an omnizip-specific framing for bounded-memory
+file compression with any chunked-API codec (`zstd`, `bzip2`, `xz`/`lzma`,
+`brotli`, `libdeflate`/`zlib`, `deflate64`, `lz4`/`lz4hc`, `snappy`,
+`ppmd7`, `ppmd8`, `zpaq`, `glza`, `fsst`, `ricepp`, `blosc`, `flac`) and
+is not readable by external single-stream tools; use `compress_file` for
+standard `gzip`, `deflate`, `zstd`, `bzip2` and archive wire formats.
+`decompress_file_chunked` reads the codec from the OZCK header when
+`codec` is omitted. Statistics dict keys: `chunks`, `input_bytes`,
+`output_bytes`, `plaintext_bytes`, `compressed_payload_bytes`,
+`spilled_chunks`, `peak_memory_bytes`.
 
 ### Archive format classes and helpers
 

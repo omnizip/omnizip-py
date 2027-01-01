@@ -166,11 +166,59 @@ def check_core() -> None:
         assert (out / "hello.txt").read_bytes() == b"hello\n"
 
 
+def check_streaming() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        td = pathlib.Path(td)
+        src = td / "stream.bin"
+        src.write_bytes(b"streaming smoke " * 1024)
+        gz = td / "stream.bin.gz"
+        omnizip.compress_file(str(src), str(gz))
+        restored = td / "restored.bin"
+        omnizip.decompress_file(str(gz), str(restored))
+        assert restored.read_bytes() == src.read_bytes(), "gzip stream round-trip"
+        assert gz.read_bytes() == omnizip.compress(src.read_bytes(), "gzip"), (
+            "streaming gzip differs from bytes API"
+        )
+
+        tree = td / "tree"
+        (tree / "sub").mkdir(parents=True)
+        (tree / "a.txt").write_bytes(b"alpha")
+        (tree / "sub" / "b.txt").write_bytes(b"beta")
+        for suffix in ("tar", "tar.gz", "tar.bz2", "zip"):
+            arc = td / f"tree.{suffix}"
+            omnizip.compress_directory(str(tree), str(arc))
+            out = td / f"out-{suffix}"
+            names = omnizip.extract_archive(str(arc), str(out))
+            assert sorted(names) == ["a.txt", "sub/b.txt"], f"extract names {suffix}"
+            assert (out / "sub" / "b.txt").read_bytes() == b"beta"
+        try:
+            omnizip.extract_archive(
+                str(td / "tree.zip"), str(td / "overflow"), max_entry_size=1
+            )
+            raise AssertionError("policy bound did not raise")
+        except ValueError:
+            pass
+
+        ozck = td / "stream.ozck"
+        stats = omnizip.compress_file_chunked(
+            str(src),
+            str(ozck),
+            codec="zstd",
+            chunk_size=4096,
+            memory_budget=1024 * 1024,
+        )
+        assert stats["peak_memory_bytes"] <= 1024 * 1024, "chunked peak over budget"
+        out = td / "unozck.bin"
+        omnizip.decompress_file_chunked(str(ozck), str(out))
+        assert out.read_bytes() == src.read_bytes(), "chunked round-trip"
+
+
 def main() -> None:
     assert hasattr(omnizip, "Cabinet") and hasattr(omnizip, "extraction")
     check_core()
     check_formats()
     check_extraction()
+    check_streaming()
     version = importlib.metadata.version("omnizip")
     print(
         f"wheel smoke ok: omnizip {version} — codecs, archives, "
