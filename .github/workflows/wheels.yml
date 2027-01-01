@@ -80,6 +80,49 @@ jobs:
           path: dist/*.whl
           if-no-files-found: error
 
+  # Free-threaded CPython 3.14 wheels (cp314-cp314t). The abi3-py310
+  # feature is ignored by PyO3 on a free-threaded interpreter, producing
+  # version-specific cp314-cp314t wheels; these are separate from the
+  # cp310-abi3 cross-build legs because they need a 3.14t interpreter.
+  build-freethreaded:
+    name: Build ${{ matrix.dist }} cp314-cp314t wheel
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, dist: manylinux-x86_64 }
+          - { os: ubuntu-24.04-arm, dist: manylinux-aarch64 }
+          - { os: macos-15, dist: macos-arm64 }
+          - { os: macos-15-intel, dist: macos-x86_64 }
+          - { os: windows-2025, dist: win-amd64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: freethreaded-${{ matrix.dist }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14t"
+      - run: python -m pip install maturin
+      - run: maturin build --release --out dist
+      - name: Assert the cp314-cp314t wheel tag
+        shell: bash
+        run: |
+          ls dist/*.whl
+          for wheel in dist/*.whl; do
+            case "$wheel" in
+              *-cp314-cp314t-*.whl) ;;
+              *) echo "unexpected wheel tag: $wheel"; exit 1 ;;
+            esac
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.dist }}-cp314t
+          path: dist/*.whl
+          if-no-files-found: error
+
   # Best-effort extra leg; not part of the required matrix.
   build-riscv64:
     name: Build manylinux-riscv64 wheel
@@ -147,6 +190,56 @@ jobs:
       - name: Verify installed wheel with unit tests
         shell: bash
         run: python -m unittest discover -s tests -v
+
+  # -- free-threaded wheel smoke: assert the GIL stays disabled ------------
+  smoke-freethreaded:
+    name: Smoke (${{ matrix.name }} cp314-cp314t)
+    needs: build-freethreaded
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: manylinux-x86_64, runner: ubuntu-22.04, artifact: wheels-manylinux-x86_64-cp314t }
+          - { name: manylinux-aarch64, runner: ubuntu-24.04-arm, artifact: wheels-manylinux-aarch64-cp314t }
+          - { name: macos-arm64, runner: macos-15, artifact: wheels-macos-arm64-cp314t }
+          - { name: macos-x86_64, runner: macos-15-intel, artifact: wheels-macos-x86_64-cp314t }
+          - { name: windows-x64, runner: windows-2025, artifact: wheels-win-amd64-cp314t }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14t"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+      - name: Install the free-threaded wheel
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=omnizip dist/*.whl
+      - name: Assert the interpreter is free-threaded and GIL stays disabled
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys
+          import sysconfig
+          assert sysconfig.get_config_var("Py_GIL_DISABLED") == 1, "not a free-threaded interpreter"
+          assert not sys._is_gil_enabled(), "GIL unexpectedly enabled"
+          import omnizip
+          assert not sys._is_gil_enabled(), "import re-enabled the GIL"
+          print("free-threaded interpreter check ok")
+          PY
+      - name: Free-threaded smoke
+        shell: bash
+        run: PYTHON_GIL=0 python -X gil=0 scripts/free_threaded_smoke.py
+      - name: Unit tests on free-threaded interpreter
+        shell: bash
+        run: PYTHON_GIL=0 python -X gil=0 -m unittest discover -s tests -v
 
   # -- smoke tests: musllinux wheels install on musl distros only ----------
   smoke-musl:

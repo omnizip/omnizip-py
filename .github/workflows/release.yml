@@ -87,6 +87,9 @@ jobs:
               "-win32.whl",
               "-win_amd64.whl",
               "-win_arm64.whl",
+              "cp314-cp314t-manylinux",
+              "cp314-cp314t-macosx",
+              "cp314-cp314t-win_amd64",
           ]
           names = []
           missing = required
