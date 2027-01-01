@@ -1,11 +1,12 @@
 # Free-threaded Python support plan (`cp314-cp314t` and `abi3t`)
 
-Status: **plan and capability tests only** — no free-threaded wheel is
-built or published by this repository yet. The GIL-enabled
-`cp310-abi3` wheels remain the only supported distribution. This page
-records what was verified locally, the exact CI work needed to enable
-`cp314-cp314t` wheels, and the migration path to the PEP 803
-free-threaded stable ABI (`abi3t`) for CPython 3.15.
+Status: **cp314-cp314t wheels are built and publishable** for Linux
+x86_64, Linux aarch64, macOS arm64, macOS x86_64 and Windows x64 through
+`.github/workflows/wheels.yml`; the release workflow publishes and audits
+them alongside the GIL-enabled `cp310-abi3` wheels. This page also
+records the migration path to the PEP 803 free-threaded stable ABI
+(`abi3t`) for CPython 3.15, which remains a future interpreter target
+rather than a currently published wheel family.
 
 ## Why `cp310-abi3` does not cover free-threaded builds
 
@@ -68,7 +69,7 @@ PYTHON_GIL=0 python3.14t -X gil=0 scripts/free_threaded_smoke.py
 PYTHON_GIL=0 python3.14t -X gil=0 -m unittest tests.test_free_threaded -v
 ```
 
-## Local verification (2026-12-31, branch check)
+## Local verification (2026-12-31)
 
 Built with maturin 1.14.1, PyO3 0.30.1 and CPython 3.14.11
 free-threaded (`Py_GIL_DISABLED=1`, GIL disabled) on macOS arm64:
@@ -84,18 +85,32 @@ free-threaded (`Py_GIL_DISABLED=1`, GIL disabled) on macOS arm64:
   passed (both `ConcurrentCorrectnessTests` and the three
   `FreeThreadedTests` GIL-disabled assertions).
 
-This verifies the macOS arm64 build/test path only. Linux manylinux tag
-production and Windows free-threaded setup-python/wheel builds have not
-been exercised yet, which is why the wheels.yml job is documented here
-rather than enabled in this change.
+Local verification confirmed the macOS arm64 build/test path; the CI jobs
+now exercise Linux x86_64/aarch64, macOS arm64/x86_64 and Windows x64
+with the same assertions and publish through the normal release
+workflow.
 
-## Enabling `cp314-cp314t` wheels in CI (owner-facing plan)
+## `abi3t` (CPython 3.15)
 
-Add a separate job to `.github/workflows/wheels.yml` (a free-threaded
-wheel cannot be produced by the existing `cp310-abi3` cross-gem legs,
-which do not have a 3.14t interpreter). `actions/setup-python@v5`
-supports free-threaded versions via the `t` suffix (e.g. `3.14t`).
-Proposed shape:
+PyO3 0.30.1 exposes the PEP 803 `abi3t` features (`abi3t` and
+`abi3t-py315`). A `cp315-cp315-abi3.abi3t` wheel requires a CPython 3.15
+build and the corresponding `pyo3/abi3t-py315` feature; Python 3.15 has
+not been released, so no abi3t wheel is published yet. When a 3.15
+interpreter is available, build with `maturin build --release --out dist
+-i /path/to/python3.15t --features pyo3/abi3t-py315` (or enable the
+feature in a release-job matrix entry) and keep the same free-threaded
+smoke assertions. The `cp310-abi3` and `cp314-cp314t` families remain the
+published distributions.
+
+## `cp314-cp314t` wheel jobs in CI
+
+`.github/workflows/wheels.yml` contains the `build-freethreaded` and
+`smoke-freethreaded` jobs. They use `actions/setup-python@v5` with
+`python-version: "3.14t"`, build with maturin, assert the
+`cp314-cp314t` tag, and smoke-test the installed wheel with the GIL
+disabled on all five platforms. The jobs are separate from the
+`cp310-abi3` cross-build legs because the free-threaded build needs a
+3.14t interpreter. The original job shape was:
 
 ```yaml
   build-freethreaded:
