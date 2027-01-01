@@ -15,6 +15,15 @@ Please include the wheel version, Python version/platform, a minimal reproducer 
 
 Maintainers will acknowledge the report, investigate, and coordinate a fix and advisory through GitHub Security Advisories.
 
+## Advisories and security assurance
+
+- Advisories published for this repository:
+  <https://github.com/omnizip/omnizip-py/security/advisories>
+- CVD process, CVE response runbook and advisory feeds:
+  <https://github.com/omnizip/omnizip-rs/blob/main/docs/security-advisories.md>
+- SBOM, release provenance and OpenSSF Scorecard:
+  [`docs/security-assurance.md`](docs/security-assurance.md)
+
 ## Scope
 
 In scope: memory-safety bugs in the Rust extension, panics or unbounded resource consumption triggered by crafted archives or streams, extraction path/symlink escapes, and parser correctness issues with security impact.
