@@ -89,7 +89,14 @@ class Archive:
     def entries(self) -> list[dict[str, Any]]: ...
     def names(self) -> list[str]: ...
     def read(self, entry: int | str) -> bytes: ...
-    def extract(self, output_dir: str) -> list[str]: ...
+    def extract(
+        self,
+        output_dir: str,
+        max_entry_size: int | None = None,
+        max_total_size: int | None = None,
+        max_ratio: int | None = None,
+        max_entry_count: int | None = None,
+    ) -> list[str]: ...
 
 def create_bytes(entries: Any, format: str = "zip") -> bytes: ...
 def create_archive(path: str, entries: Any, format: str | None = None) -> str: ...
@@ -98,7 +105,14 @@ def read_from_archive(
     path: str, entry: int | str, password: str | None = None
 ) -> bytes: ...
 def extract_archive(
-    path: str, output_dir: str, password: str | None = None
+    path: str,
+    output_dir: str,
+    password: str | None = None,
+    max_entry_size: int | None = None,
+    max_total_size: int | None = None,
+    max_ratio: int | None = None,
+    max_entry_count: int | None = None,
+    buffer_size: int | None = None,
 ) -> list[str]: ...
 def compress_file(
     input_path: str,
@@ -112,3 +126,20 @@ def decompress_file(
 def compress_directory(
     input_dir: str, output_path: str, format: str | None = None
 ) -> str: ...
+def compress_file_chunked(
+    input_path: str,
+    output_path: str,
+    codec: str = "zstd",
+    level: int | None = None,
+    chunk_size: int | None = None,
+    memory_budget: int | None = None,
+    spill_to_disk: bool = True,
+) -> dict[str, int]: ...
+def decompress_file_chunked(
+    input_path: str,
+    output_path: str,
+    codec: str | None = None,
+    chunk_size: int | None = None,
+    memory_budget: int | None = None,
+    spill_to_disk: bool = True,
+) -> dict[str, int]: ...
