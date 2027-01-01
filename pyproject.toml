@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "omnizip"
-version = "0.21.164"
+version = "0.21.165"
 description = "Omnizip — compression codecs, archive formats (including CAB/CHM/HLP/LIT/KWAJ/SZDD/OAB/InstallShield), and recursive archive extraction backed by the Rust engine"
 readme = "README.md"
 requires-python = ">=3.10"
