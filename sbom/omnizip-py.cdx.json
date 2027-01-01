@@ -156,11 +156,11 @@
       "version": "0.9.1"
     },
     {
-      "bom-ref": "pkg:cargo/omnizip@0.21.169",
+      "bom-ref": "pkg:cargo/omnizip@0.21.170",
       "name": "omnizip",
-      "purl": "pkg:cargo/omnizip@0.21.169",
+      "purl": "pkg:cargo/omnizip@0.21.170",
       "type": "library",
-      "version": "0.21.169"
+      "version": "0.21.170"
     },
     {
       "bom-ref": "pkg:cargo/once_cell@1.21.4",
@@ -298,11 +298,11 @@
   ],
   "metadata": {
     "component": {
-      "bom-ref": "pkg:pypi/omnizip@0.21.169",
+      "bom-ref": "pkg:pypi/omnizip@0.21.170",
       "name": "omnizip",
-      "purl": "pkg:pypi/omnizip@0.21.169",
+      "purl": "pkg:pypi/omnizip@0.21.170",
       "type": "application",
-      "version": "0.21.169"
+      "version": "0.21.170"
     },
     "properties": [
       {
@@ -311,7 +311,7 @@
       },
       {
         "name": "omnizip:engine-crate",
-        "value": "pkg:cargo/omnizip@0.21.169"
+        "value": "pkg:cargo/omnizip@0.21.170"
       }
     ],
     "timestamp": "2027-01-01T12:56:50Z",
