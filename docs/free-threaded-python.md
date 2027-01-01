@@ -23,10 +23,11 @@ PEP 803 defines a new stable free-threaded ABI (`abi3t`) for CPython
   `Cargo.lock`) and declares the `extension-module` feature as
   `["pyo3/extension-module", "pyo3/abi3-py310"]`;
   `pyproject.toml` repeats those features for maturin.
-- PyO3 0.30 supports free-threaded CPython (since 0.23). When building
-  against a free-threaded interpreter, PyO3 ignores the `abi3-py310`
-  feature and produces a version-specific free-threaded extension; the
-  wheel is tagged `cp314-cp314t` by maturin.
+- PyO3 0.30 supports free-threaded CPython (since 0.23). The free-threaded
+  wheel build must omit the `pyo3/abi3-py310` feature; otherwise PyO3
+  builds the stable ABI wheel instead of a version-specific
+  free-threaded extension. The CI build step removes `abi3-py310` from
+  the temporary maturin feature list and produces a `cp314-cp314t` wheel.
 - PyO3 0.30 defaults `#[pymodule]` to `gil_used = false`, so the module
   declares `Py_MOD_GIL_NOT_USED` (the `#[pymodule]` declarations in
   `src/lib.rs` carry no `gil_used = true` opt-out). Importing the

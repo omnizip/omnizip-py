@@ -106,7 +106,22 @@ jobs:
         with:
           python-version: "3.14t"
       - run: python -m pip install maturin
-      - run: maturin build --release --out dist
+      - name: Build free-threaded wheel without the abi3 feature
+        shell: bash
+        run: |
+          cp pyproject.toml pyproject.toml.abi3
+          trap 'mv pyproject.toml.abi3 pyproject.toml' EXIT
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("pyproject.toml")
+          s = p.read_text().replace(
+              'features = ["pyo3/extension-module", "pyo3/abi3-py310"]',
+              'features = ["pyo3/extension-module"]',
+          )
+          assert "abi3-py310" not in s
+          p.write_text(s)
+          PY
+          maturin build --release --out dist
       - name: Assert the cp314-cp314t wheel tag
         shell: bash
         run: |
