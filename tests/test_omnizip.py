@@ -1,5 +1,6 @@
 """Public API tests for the installed `omnizip` package."""
 
+import importlib.metadata
 import pathlib
 import tempfile
 import unittest
@@ -8,6 +9,14 @@ import omnizip
 from omnizip import extraction
 
 FIXTURES = pathlib.Path(__file__).resolve().parent.parent / "fixtures"
+
+
+class VersionTests(unittest.TestCase):
+    def test_version_and_engine_version(self):
+        self.assertRegex(omnizip.__version__, r"^\d+\.\d+\.\d+$")
+        self.assertRegex(omnizip.__engine_version__, r"^\d+\.\d+\.\d+$")
+        self.assertEqual(omnizip.__version__, importlib.metadata.version("omnizip"))
+        self.assertEqual(omnizip.__engine_version__, "1.0.0")
 
 
 class FormatTests(unittest.TestCase):
