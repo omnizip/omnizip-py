@@ -23,6 +23,8 @@ Submodules:
 
 from omnizip import archive, codecs, extraction
 from omnizip._native import (
+    __engine_version__,
+    __version__,
     Archive,
     Cabinet,
     Chm,

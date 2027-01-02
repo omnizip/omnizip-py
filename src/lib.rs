@@ -583,6 +583,8 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 fn module_impl(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add("__engine_version__", omnizip::version())?;
     m.add_function(wrap_pyfunction!(kwaj_parse, m)?)?;
     m.add_function(wrap_pyfunction!(kwaj_extract, m)?)?;
     m.add_function(wrap_pyfunction!(szdd_parse, m)?)?;
