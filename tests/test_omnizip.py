@@ -16,7 +16,7 @@ class VersionTests(unittest.TestCase):
         self.assertRegex(omnizip.__version__, r"^\d+\.\d+\.\d+$")
         self.assertRegex(omnizip.__engine_version__, r"^\d+\.\d+\.\d+$")
         self.assertEqual(omnizip.__version__, importlib.metadata.version("omnizip"))
-        self.assertEqual(omnizip.__engine_version__, "1.0.0")
+        self.assertEqual(omnizip.__engine_version__, "1.0.1")
 
 
 class FormatTests(unittest.TestCase):
